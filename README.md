@@ -1,6 +1,6 @@
 # database-system
 
-Oracle Academy "Database Design" dersi için Türkçe vize çalışma sitesi.
+Üniversitedeki Veritabanı dersi için Türkçe çalışma sitesi. Vizeden sonraki SQL konuları PostgreSQL'e göre anlatılır; vizeden önceki konular kapalı bir kutuda durur.
 
 - Her ders kısa Türkçe anlatım, sınavda geçen İngilizce ifadeler ve ER diyagramlarıyla özetlenir.
 - Her bölümün sonunda İngilizce bir test vardır.

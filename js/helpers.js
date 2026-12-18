@@ -11,18 +11,20 @@ window.TR_QUIZZES = {};
 window.COURSES = {
   en: {
     dept: 'İngilizce bölüm',
-    name: 'Veritabanı Tasarımı',
-    title: 'Veritabanı Tasarımı vize notları',
-    source: 'Database Design (Oracle Academy)',
+    name: 'SQL Notları',
+    title: 'SQL ders notları',
+    source: 'Database Programming with SQL',
     unit: 'Bölüm',
-    lead: 'Oracle Academy “Database Design” dersinin Türkçe özeti. Her İngilizce terimin ne demek olduğunu sade bir dille anlatıyor, sınavda karşına çıkacak İngilizce ifadeyi de yanına yazıyor. Her bölümün sonunda, sınavdaki gibi İngilizce bir test var.',
+    lead: 'Vizeden sonraki SQL derslerinin Türkçe özeti. Sınav PostgreSQL ile yapılacağı için bütün sorgular PostgreSQL’e göre yazıldı, derste anlatılan Oracle’dan ayrıldığı yerler de belirtildi. Her bölümün sonunda, sınavdaki gibi İngilizce bir test var.',
     examTag: 'Sınavda',
     examLegend: 'Sınavda geçen İngilizce ifade. Sınav İngilizce olduğu için bunu tanıman lazım; zor kelimelerin Türkçesi parantez içinde.',
-    scope: '1-1 (Oracle Academy tanıtımı, maaşlar, sertifikalar) veritabanı konusu içermediği için alınmadı. 7. ve 8. bölümler şu an sitede yok. En sondaki “Ek” bölümü Oracle Academy’den değil, hocanın kampüs sistemine yüklediği SQL ile tablo oluşturma (CREATE TABLE) dersidir.',
+    scope: 'Yeni SQL dersleri işlendikçe buraya eklenecek. Vizeden önceki konular yukarıdaki kapalı kutuda duruyor.',
+    // vizeden önceki bölümler (no <= upTo) ana sayfada ve menüde kapalı bir kutuda durur, ilerlemeye sayılmaz
+    archive: { upTo: 10, title: 'Vizeden önceki konular', note: 'Bu sınavda sorulmayacak.' },
     quizLang: 'İngilizce',
     quizSub: n => `Section ${n} quiz`,
     tf: ['True', 'False'],
-    searchHint: 'Terim ara, ör. cardinality',
+    searchHint: 'Terim ara, ör. DISTINCT',
     glossaryOrder: 'İngilizce alfabeye göre',
     locale: 'en',
     get sections() { return window.SECTIONS; },
@@ -81,7 +83,7 @@ function more(html) {
 const tterm = (tr, en, body, o = {}) => term(tr, en, body, Object.assign({}, o, { exam: undefined, cls: 'tterm' }));
 
 // SQL kodu: anahtar kelimeler, metinler ve yorumlar renklendirilir
-const SQL_KW = 'CREATE|DATABASE|SCHEMA|TABLE|ALTER|ADD|DROP|COLUMN|MODIFY|TYPE|CONSTRAINT|PRIMARY|FOREIGN|KEY|REFERENCES|UNIQUE|CHECK|NOT|NULL|DEFAULT|SET|USING|EXTRACT|FROM|SELECT|WHERE|ORDER|BY|ASC|DESC|AND|OR|AS|INTO|INSERT|ENCODING|LC_COLLATE|LC_CTYPE|OWNER|TEMPLATE';
+const SQL_KW = 'CREATE|DATABASE|SCHEMA|TABLE|ALTER|ADD|DROP|COLUMN|MODIFY|TYPE|CONSTRAINT|PRIMARY|FOREIGN|KEY|REFERENCES|UNIQUE|CHECK|NOT|NULL|DEFAULT|SET|USING|EXTRACT|FROM|SELECT|WHERE|ORDER|BY|ASC|DESC|AND|OR|AS|INTO|INSERT|ENCODING|LC_COLLATE|LC_CTYPE|OWNER|TEMPLATE|DISTINCT|BETWEEN|IN|LIKE|ESCAPE|IS|NULLS|FIRST|LAST|LEADING|TRAILING|BOTH|JOIN|NATURAL|CROSS|ON|LEFT|RIGHT|FULL|OUTER|INNER|START|WITH|CONNECT|PRIOR|LEVEL';
 function sql(code, caption) {
   const esc = code.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const re = new RegExp(`(--[^\\n]*)|('[^']*')|("[^"]*")|\\b(${SQL_KW})\\b`, 'g');

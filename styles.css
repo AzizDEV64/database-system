@@ -766,3 +766,39 @@ td .chen-cell + small { display: block; margin-top: 2px; font-size: 13px; color:
 @media (min-width: 1600px) { html { zoom: 1.1; } }
 @media (min-width: 1900px) { html { zoom: 1.2; } }
 @media (min-width: 2400px) { html { zoom: 1.35; } }
+
+/* ---------- vizeden önceki konular: ana sayfada ve menüde kapalı kutu ---------- */
+.archive { margin: 0 0 56px; }
+.archive > summary {
+  position: relative; display: flex; align-items: center; gap: 2px 12px; flex-wrap: wrap; list-style: none; cursor: pointer;
+  padding: 14px 48px 14px 20px; background: var(--tbl); border: 1.5px solid var(--ink-2); border-radius: 10px;
+}
+.archive > summary:hover { background: var(--hover); }
+.archive-title { font-size: 18px; font-weight: 800; }
+.archive-note { font-size: 15px; color: var(--tbl-muted); }
+.archive > .course { margin: 28px 0 0; }
+.archive > summary::-webkit-details-marker, .nav-arch > summary::-webkit-details-marker { display: none; }
+.archive > summary::after, .nav-arch > summary::after {
+  content: ''; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 auto;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg);
+}
+.archive > summary::after { position: absolute; right: 20px; top: 50%; margin: -7px 0 0; }
+.archive[open] > summary::after, .nav-arch[open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.archive[open] > summary::after { margin-top: -2px; }
+.nav-arch { margin-top: 22px; border-top: 1px solid var(--rule); }
+.nav-arch > summary {
+  display: flex; align-items: center; list-style: none; cursor: pointer;
+  margin: 8px -8px 0; padding: 6px 8px; border-radius: 8px; font-weight: 600; color: var(--ink-2);
+}
+.nav-arch > summary:hover { background: var(--hover); color: var(--ink); }
+/* "SQL 2-1" gibi uzun ders numaraları satırda bölünmesin */
+.row-id { white-space: nowrap; }
+.rail.wide-id a { grid-template-columns: 58px 1fr auto; }
+.nobr, .content .nobr-code td code.sqlc { white-space: nowrap; }
+.stbl.wide-id .stbl-rows li:not(.test-row) a { grid-template-columns: 1.1em 4.1em 1fr auto; }
+
+/* fonksiyon kutuları (SQL 3-3) */
+.fn-box { display: block; width: 100%; max-width: 430px; height: auto; font-family: var(--font); }
+
+/* son tablodan sonra metin geliyorsa açıklama kutusuna yapışmasın */
+.content > .dbt:last-of-type:not(:last-child) { margin-bottom: 22px; }

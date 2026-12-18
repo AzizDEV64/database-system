@@ -22,7 +22,7 @@
   function chooseDept() {
     document.body.classList.add('choosing');
     const info = c => {
-      const secs = c.sections, n = secs.reduce((a, s) => a + s.lessons.length, 0);
+      const secs = c.sections.filter(s => !(c.archive && s.no <= c.archive.upTo)), n = secs.reduce((a, s) => a + s.lessons.length, 0);
       const tests = secs.filter(s => (c.quizzes[s.no] || []).length).length;
       return `${secs.length} ${c.unit.toLocaleLowerCase('tr')}, ${n} ders, ${tests} test`;
     };
@@ -33,7 +33,7 @@
     // her bölüm sekmeli bir tablo kutusu: gri gövde, sarı sekme ve sarı seçme satırı
     view.innerHTML = `
     <div class="page chooser">
-      <p class="chooser-brand"><span class="brand-mark" aria-hidden="true">${$('.brand-mark').innerHTML}</span>Veritabanı vize notları</p>
+      <p class="chooser-brand"><span class="brand-mark" aria-hidden="true">${$('.brand-mark').innerHTML}</span>Veritabanı ders notları</p>
       <h1>Hangi bölümdesin?</h1>
       <p class="home-lead">Bu ders üniversitede iki ayrı bölümde, farklı içerikle işleniyor. Kendi bölümünü seç; seçimini bu tarayıcı hatırlar, istersen sonra menünün altından değiştirebilirsin.</p>
       <div class="choices">
@@ -61,12 +61,17 @@
 
   // ---------- veri ----------
   const lessons = [];
-  SECTIONS.sort((a, b) => a.no - b.no).forEach(s => s.lessons.forEach(l => { l.section = s; lessons.push(l); }));
+  // vizeden önceki bölümler (COURSE.archive) sona alınır; güncel konular hep önce gelir
+  const ARCH = COURSE.archive;
+  SECTIONS.forEach(s => { s.old = !!ARCH && s.no <= ARCH.upTo; });
+  SECTIONS.sort((a, b) => a.old - b.old || a.no - b.no).forEach(s => s.lessons.forEach(l => { l.section = s; lessons.push(l); }));
   // ekranda görünen bölüm adı: numarasız bölümlerde (ör. "Ek") label kullanılır, adres yine numarayla kalır
   SECTIONS.forEach(s => { s.name = s.label || `${U} ${s.no}`; s.testName = `${s.label || U} testi`; });
   const byId = Object.fromEntries(lessons.map(l => [l.id, l]));
   // ekranda görünen ders numarası: aynı numaralı iki ders olabilir (Türkçe bölümde iki tane H4), adresleri farklıdır
   lessons.forEach(l => { l.no = l.label || l.id; });
+  const current = lessons.filter(l => !l.section.old);
+  let archOpen = false; // kullanıcı kapalı kutuyu açtıysa sayfa değişince de açık kalsın
   const lno = id => (byId[id] ? byId[id].no : id);
 
   const slug = s => s.toLocaleLowerCase('tr')
@@ -100,10 +105,12 @@
   const pages = [];
   SECTIONS.forEach(s => {
     s.quiz = QUIZZES[s.no] || [];
-    s.lessons.forEach(l => pages.push({ href: '#/ders/' + l.id, label: l.no + ' ' + l.title, kind: 'ders' }));
-    if (s.quiz.length) pages.push({ href: '#/test/' + s.no, label: s.name + ' testi', kind: 'test' });
+    s.lessons.forEach(l => pages.push({ href: '#/ders/' + l.id, label: l.no + ' ' + l.title, kind: 'ders', old: s.old }));
+    if (s.quiz.length) pages.push({ href: '#/test/' + s.no, label: s.name + ' testi', kind: 'test', old: s.old });
   });
   const pageIndex = path => pages.findIndex(p => p.href === '#' + path);
+  // önceki/sonraki sayfa; güncel konulardan vizeden öncekilere kendiliğinden geçilmez
+  const neighbor = (i, d) => { const p = pages[i + d]; return p && p.old === pages[i].old ? p : undefined; };
   const scoreText = s => scores[s.no] ? `${scores[s.no].best} / ${s.quiz.length}` : `${s.quiz.length} soru`;
 
   // ---------- kenar menü ----------
@@ -113,8 +120,8 @@
       <li><a href="#/"${route === '#/' ? ' aria-current="page"' : ''}>Ana sayfa</a></li>
       <li><a href="#/sozluk"${route.startsWith('#/sozluk') ? ' aria-current="page"' : ''}>Terim sözlüğü</a></li>
     </ul>`;
-    SECTIONS.forEach(s => {
-      html += `<p class="nav-section">${s.name}: ${s.title}</p><ol class="rail">`;
+    const navSection = s => {
+      html += `<p class="nav-section">${s.name}: ${s.title}</p><ol class="rail${s.lessons.some(l => l.no.length > 5) ? ' wide-id' : ''}">`;
       s.lessons.forEach(l => {
         const cur = route === '#/ders/' + l.id || route.startsWith('#/ders/' + l.id + '?');
         html += `<li class="${done.has(l.id) ? 'done' : ''}"><a href="#/ders/${l.id}"${cur ? ' aria-current="page"' : ''}>
@@ -126,21 +133,56 @@
           <span class="rail-id"></span><span>${s.testName}</span><span class="rail-score">${scoreText(s)}</span></a></li>`;
       }
       html += `</ol>`;
-    });
+    };
+    SECTIONS.filter(s => !s.old).forEach(navSection);
+    if (ARCH) {
+      const inside = SECTIONS.some(s => s.old && (route === '#/test/' + s.no || s.lessons.some(l => route.split('?')[0] === '#/ders/' + l.id)));
+      html += `<details class="nav-arch"${archOpen || inside ? ' open' : ''}><summary>${ARCH.title}</summary>`;
+      SECTIONS.filter(s => s.old).forEach(navSection);
+      html += `</details>`;
+    }
     $('#nav').innerHTML = html;
+    const arch = $('.nav-arch summary');
+    if (arch) arch.onclick = () => { archOpen = !arch.parentElement.open; };
     // ilerleme çizgisi: bitirilen kısım düz, kalan kesikli (menüdeki ders çizgisi gibi)
-    const pct = Math.round(done.size / lessons.length * 100);
-    const quizzes = SECTIONS.filter(s => s.quiz.length);
+    const nDone = current.filter(l => done.has(l.id)).length;
+    const pct = Math.round(nDone / current.length * 100);
+    const quizzes = SECTIONS.filter(s => !s.old && s.quiz.length);
     const tested = quizzes.filter(s => scores[s.no]).length;
     $('#progress').innerHTML = `
-      <p class="progress-row"><span><b>${done.size}</b> / ${lessons.length} ders bitti</span><span>${tested} / ${quizzes.length} test</span></p>
-      <div class="progress-line" role="progressbar" aria-label="Bitirilen dersler" aria-valuemin="0" aria-valuemax="${lessons.length}" aria-valuenow="${done.size}">
+      <p class="progress-row"><span><b>${nDone}</b> / ${current.length} ders bitti</span><span>${tested} / ${quizzes.length} test</span></p>
+      <div class="progress-line" role="progressbar" aria-label="Bitirilen dersler" aria-valuemin="0" aria-valuemax="${current.length}" aria-valuenow="${nDone}">
         <span class="pl-done" style="width:${pct}%"></span><span class="pl-node" style="left:${pct}%"></span>
       </div>`;
   }
 
   // ---------- ana sayfa ----------
   function home() {
+    const box = s => {
+      const n = s.lessons.filter(l => done.has(l.id)).length;
+      return `
+      <section class="stbl${s.lessons.some(l => l.no.length > 5) ? ' wide-id' : ''}">
+        <div class="stbl-top">
+          <h2 class="stbl-h"><span class="stbl-tab">${s.name}</span><span class="stbl-title">${s.title}</span></h2>
+          <span class="stbl-count">${n} / ${s.lessons.length} ders</span>
+        </div>
+        <p class="stbl-desc">${s.desc}</p>
+        <ul class="stbl-rows">
+          ${s.lessons.map(l => {
+            const isDone = done.has(l.id);
+            return `<li class="${isDone ? 'done' : ''}"><a href="#/ders/${l.id}">
+            <span class="row-mark" aria-hidden="true">${isDone ? '✓' : ''}</span>
+            <span class="row-id">${l.no}</span>
+            <span class="row-name">${l.title}</span>
+            <span class="row-meta">${l.minutes} dk</span>${isDone ? '<span class="sr"> (bitti)</span>' : ''}</a></li>`;
+          }).join('')}
+          ${s.quiz.length ? `<li class="test-row${scores[s.no] ? ' done' : ''}"><a href="#/test/${s.no}">
+            <span class="row-mark" aria-hidden="true">${scores[s.no] ? '✓' : '<i class="row-box"></i>'}</span>
+            <span class="row-name">${s.testName}</span>
+            <span class="row-meta">${scoreText(s)}</span></a></li>` : ''}
+        </ul>
+      </section>`;
+    };
     view.innerHTML = `
     <div class="page home">
       <header class="home-head">
@@ -149,38 +191,19 @@
       </header>
 
       <div class="course" aria-label="Bölümler ve dersler">
-        ${SECTIONS.map(s => {
-          const n = s.lessons.filter(l => done.has(l.id)).length;
-          return `
-          <section class="stbl">
-            <div class="stbl-top">
-              <h2 class="stbl-h"><span class="stbl-tab">${s.name}</span><span class="stbl-title">${s.title}</span></h2>
-              <span class="stbl-count">${n} / ${s.lessons.length} ders</span>
-            </div>
-            <p class="stbl-desc">${s.desc}</p>
-            <ul class="stbl-rows">
-              ${s.lessons.map(l => {
-                const isDone = done.has(l.id);
-                return `<li class="${isDone ? 'done' : ''}"><a href="#/ders/${l.id}">
-                <span class="row-mark" aria-hidden="true">${isDone ? '✓' : ''}</span>
-                <span class="row-id">${l.no}</span>
-                <span class="row-name">${l.title}</span>
-                <span class="row-meta">${l.minutes} dk</span>${isDone ? '<span class="sr"> (bitti)</span>' : ''}</a></li>`;
-              }).join('')}
-              ${s.quiz.length ? `<li class="test-row${scores[s.no] ? ' done' : ''}"><a href="#/test/${s.no}">
-                <span class="row-mark" aria-hidden="true">${scores[s.no] ? '✓' : '<i class="row-box"></i>'}</span>
-                <span class="row-name">${s.testName}</span>
-                <span class="row-meta">${scoreText(s)}</span></a></li>` : ''}
-            </ul>
-          </section>`;
-        }).join('')}
+        ${SECTIONS.filter(s => !s.old).map(box).join('')}
       </div>
+
+      ${ARCH ? `<details class="archive"${archOpen ? ' open' : ''}>
+        <summary><span class="archive-title">${ARCH.title}</span><span class="archive-note">${ARCH.note}</span></summary>
+        <div class="course">${SECTIONS.filter(s => s.old).map(box).join('')}</div>
+      </details>` : ''}
 
       <section class="legend">
         <h2>Sayfalarda göreceğin işaretler</h2>
         <dl>
-          <div><dt><span class="term-mark">#</span></dt><dd><b>Anahtar terim.</b> Sınavda en sık sorulanlar. ERD’de de <code>#</code> “anahtar” (unique identifier) demektir.</dd></div>
-          <div><dt><span class="term-mark plain">*</span></dt><dd><b>Bilmen gereken terim;</b> bunları da atlama. (ERD’de <code>*</code> “zorunlu” demektir.)</dd></div>
+          <div><dt><span class="term-mark">#</span></dt><dd><b>Anahtar terim.</b> Sınavda en sık sorulanlar. ${ARCH ? '' : 'ERD’de de <code>#</code> “anahtar” (unique identifier) demektir.'}</dd></div>
+          <div><dt><span class="term-mark plain">*</span></dt><dd><b>Bilmen gereken terim;</b> bunları da atlama.${ARCH ? '' : ' (ERD’de <code>*</code> “zorunlu” demektir.)'}</dd></div>
           ${COURSE.examTag ? `<div><dt><span class="exam-tag">${COURSE.examTag}</span></dt><dd>${COURSE.examLegend}</dd></div>` : ''}
           <div><dt><span class="legend-swatch mix"></span></dt><dd><b>Karıştırma:</b> birbirine çok benzeyen, sık karıştırılan kavramlar.</dd></div>
           <div><dt><span class="legend-swatch info"></span></dt><dd><b>Not:</b> konuyu anlamana yardım eden kısa bir açıklama.</dd></div>
@@ -188,6 +211,8 @@
         <p class="scope">${COURSE.scope}</p>
       </section>
     </div>`;
+    const arch = $('.archive summary', view);
+    if (arch) arch.onclick = () => { archOpen = !arch.parentElement.open; };
   }
 
   // ---------- ders sayfası ----------
@@ -199,7 +224,7 @@
 
     view.innerHTML = `
     <article class="page lesson">
-      <p class="crumbs"><a href="#/">Ana sayfa</a> / ${l.section.name}: ${l.section.title}</p>
+      <p class="crumbs"><a href="#/">Ana sayfa</a> / ${l.section.old ? ARCH.title + ' / ' : ''}${l.section.name}: ${l.section.title}</p>
       <header class="sbox lesson-box">
         <h1><span class="lesson-id">${l.no}</span>${l.title}</h1>
         <p class="lesson-en" lang="en">${l.en}</p>
@@ -242,7 +267,7 @@
   }
 
   // Metindeki "2-3", "(3-1’de)", "3. bölümde" gibi atıfları tıklanabilir bağlantıya çevirir
-  const REF = /(^|[^\w\-’'#/])([1-9]-[1-9])(?![\w-])|\b([1-9])\. (bölüm[a-zçğıöşü]*)/g;
+  const REF = /(^|[^\w\-’'#/])((?:SQL )?[1-9]-[1-9])(?![\w-])|\b([1-9])\. (bölüm[a-zçğıöşü]*)/g;
   function linkRefs(root, current, newTab) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -259,7 +284,7 @@
       while ((m = REF.exec(t))) {
         let id, start, label;
         if (m[2]) {
-          id = m[2]; start = m.index + m[1].length; label = id;
+          label = m[2]; id = label.replace('SQL ', 'sql-'); start = m.index + m[1].length;
           if (!byId[id] || id === current) continue;
         } else {
           const s = SECTIONS.find(x => String(x.no) === m[3]);
@@ -292,7 +317,7 @@
   }
 
   function pager(path) {
-    const i = pageIndex(path), prev = pages[i - 1], next = pages[i + 1];
+    const i = pageIndex(path), prev = neighbor(i, -1), next = neighbor(i, 1);
     const link = (p, cls, word) => p
       ? `<a class="${cls}${p.kind === 'test' ? ' to-test' : ''}" href="${p.href}">
           <svg class="pg-arrow" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${cls === 'next' ? 'M9 5l7 7-7 7' : 'M15 5l-7 7 7 7'}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -328,7 +353,7 @@
 
     view.innerHTML = `
     <article class="page test">
-      <p class="crumbs"><a href="#/">Ana sayfa</a> / ${s.name}: ${s.title}</p>
+      <p class="crumbs"><a href="#/">Ana sayfa</a> / ${s.old ? ARCH.title + ' / ' : ''}${s.name}: ${s.title}</p>
       <header class="sbox lesson-box">
         <h1><span class="lesson-id">${s.name}</span>${s.testName}</h1>
         <p class="lesson-en">${s.quizSub || COURSE.quizSub(s.no)}</p>
@@ -468,17 +493,18 @@
     view.innerHTML = `
     <div class="page glossary">
       <h1>Terim sözlüğü</h1>
-      <p class="home-lead">Bütün derslerdeki ${terms.length} terim, ${COURSE.glossaryOrder}. Bir terime tıklarsan o terimin anlatıldığı derse gidersin.</p>
+      <p class="home-lead">Derslerdeki ${terms.filter(t => !t.lesson.section.old).length} terim, ${COURSE.glossaryOrder}. Bir terime tıklarsan o terimin anlatıldığı derse gidersin.</p>
       <div class="gloss-filter">
         <label class="sr" for="gq">Sözlükte ara</label>
         <input id="gq" type="search" placeholder="İngilizce ya da Türkçe yaz">
         <label class="chk"><input type="checkbox" id="gkey"> Sadece anahtar terimler (#)</label>
+        ${ARCH ? '<label class="chk"><input type="checkbox" id="gold"> Vizeden önceki terimleri de göster</label>' : ''}
       </div>
       <div id="glist"></div>
     </div>`;
     const draw = () => {
-      const q = norm($('#gq').value.trim()), onlyKey = $('#gkey').checked;
-      const list = terms.filter(t => (!onlyKey || t.key) && (!q || norm(t.en + ' ' + t.tr + ' ' + t.body).includes(q)));
+      const q = norm($('#gq').value.trim()), onlyKey = $('#gkey').checked, withOld = ARCH && $('#gold').checked;
+      const list = terms.filter(t => (withOld || !t.lesson.section.old) && (!onlyKey || t.key) && (!q || norm(t.en + ' ' + t.tr + ' ' + t.body).includes(q)));
       let html = '', letter = '';
       list.forEach(t => {
         const L = t.en[0].toLocaleUpperCase(COURSE.locale);
@@ -493,6 +519,7 @@
     };
     $('#gq').oninput = draw;
     $('#gkey').onchange = draw;
+    if (ARCH) $('#gold').onchange = draw;
     draw();
   }
 
@@ -508,11 +535,11 @@
       const en = norm(t.en), tr = norm(t.tr);
       const score = en.startsWith(q) ? 0 : en.includes(q) ? 1 : tr.includes(q) ? 2 : norm(t.body).includes(q) ? 3 : 9;
       return { t, score };
-    }).filter(x => x.score < 9).sort((a, b) => a.score - b.score).slice(0, 8);
+    }).filter(x => x.score < 9).sort((a, b) => a.t.lesson.section.old - b.t.lesson.section.old || a.score - b.score).slice(0, 8);
     const hitsL = lessons.filter(l => norm(l.title + ' ' + l.en).includes(q)).slice(0, 3);
     let html = '';
-    hitsL.forEach(l => { html += `<a href="#/ders/${l.id}"><strong>${l.no} ${l.title}</strong><small>ders</small></a>`; });
-    hitsT.forEach(({ t }) => { html += `<a href="#/ders/${t.lesson.id}?t=${t.id}"><strong lang="en">${t.en}</strong><small>${t.tr}, ders ${t.lesson.no}</small></a>`; });
+    hitsL.forEach(l => { html += `<a href="#/ders/${l.id}"><strong>${l.no} ${l.title}</strong><small>${l.section.old ? 'vizeden önceki ders' : 'ders'}</small></a>`; });
+    hitsT.forEach(({ t }) => { html += `<a href="#/ders/${t.lesson.id}?t=${t.id}"><strong lang="en">${t.en}</strong><small>${t.tr}, ${t.lesson.section.old ? 'vizeden önce, ' : ''}ders ${t.lesson.no}</small></a>`; });
     results.innerHTML = html || `<p class="empty">“${esc(raw)}” bulunamadı. Terimin Türkçesini ya da İngilizcesini dene.</p>`;
     results.hidden = false;
     sel = -1;
@@ -544,7 +571,7 @@
     if (quizDirty && path.startsWith('/test/')) return;
     const i = pageIndex(path);
     if (i > -1 && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-      const to = pages[i + (e.key === 'ArrowRight' ? 1 : -1)];
+      const to = neighbor(i, e.key === 'ArrowRight' ? 1 : -1);
       if (to) location.hash = to.href;
     }
   });
