@@ -90,7 +90,6 @@ ${table(['Sıra', 'Operatör'], [
   ['7', '<b>AND</b>'],
   ['8', '<b>OR</b>'],
 ])}
-${mix('Oracle’daki ve PostgreSQL’deki sıra', `Derste gördüğün Oracle sırasında karşılaştırma işaretleri 3., IS NULL, LIKE ve IN 4., BETWEEN ise 5. sıradaydı. PostgreSQL’de yukarıdaki sıra geçerlidir. Baştaki aritmetik ve birleştirme ile sondaki <b>NOT, AND, OR</b> ikisinde de aynı yerdedir.`)}
 <p>Bu sorguda AND ile OR birlikte kullanılıyor:</p>
 ${sql(`SELECT last_name||' '||salary*1.05 AS "Employee Raise",
   department_id, first_name
@@ -154,7 +153,6 @@ ${table(['Değer', 'Artan sırada (ASC)', 'Azalan sırada (DESC)'], [
   ['Metin', 'A’dan Z’ye', 'Z’den A’ya'],
   ['NULL', '<b>En sonda</b>', '<b>En başta</b>'],
 ])}
-${mix('ORDER BY’daki DESC ve DESCRIBE', `ORDER BY’daki <b>DESC</b>, descending’in kısaltmasıdır ve PostgreSQL’de çalışır. SQL 2-1’deki, tablonun yapısını gösteren <b>DESC</b> ise Oracle’ın DESCRIBE komutudur ve çalışmaz.`)}
 ${term(`NULLS FIRST / NULLS LAST`, `NULL’ların yeri`, `<p>NULL’ların nerede duracağını kendin seçmek istersen ORDER BY’ın en sonuna, kolon adından sonra NULLS FIRST (en başta) ya da NULLS LAST (en sonda) yazarsın.</p>`, {
   star: true,
   exam: `Specifies that NULL values should be returned before / after non-NULL values`,

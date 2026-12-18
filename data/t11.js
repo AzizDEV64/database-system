@@ -2,10 +2,8 @@
 QUIZZES[11] = [
   // ---------------------------------------------------------------- SQL 2-1
   { l: 'sql-2-1', q: 'Which psql command displays the structure of the departments table in PostgreSQL?',
-    o: ['\\d departments', 'DESC departments;', 'SELECT departments;', 'DISTINCT departments;'].map(sqlcode),
-    a: 0, why: '\\d tablonun yapısını gösterir: kolonları, veri tiplerini, anahtarları ve boş bırakılabilen kolonları. DESC ise Oracle’a özel bir komuttur, PostgreSQL’de hata verir.' },
-  { l: 'sql-2-1', tf: true, q: 'The DESCRIBE command works in PostgreSQL in the same way as in Oracle.',
-    a: false, why: 'DESCRIBE (DESC) Oracle’a özel bir komuttur. PostgreSQL’in psql aracında aynı iş için \\d kullanılır.' },
+    o: ['\\d departments', 'SHOW departments;', 'SELECT departments;', 'DISTINCT departments;'].map(sqlcode),
+    a: 0, why: '\\d tablonun yapısını gösterir: kolonları, veri tiplerini, anahtarları ve boş bırakılabilen kolonları.' },
   { l: 'sql-2-1', q: 'Which symbol is the concatenation operator?',
     o: ['||', '&amp;&amp;', '++', '%'].map(sqlcode),
     a: 0, why: 'Birleştirme operatörü iki dikey çizgidir (||). İki yanındaki değerleri uç uca ekler ve sonuç bir metin olur.' },
@@ -45,8 +43,8 @@ QUIZZES[11] = [
   { l: 'sql-2-2', tf: true, q: 'A column alias can be used in the WHERE clause.',
     a: false, why: 'WHERE içinde alias kullanılamaz, koşula kolonun gerçek adını yazman gerekir.' },
   { l: 'sql-2-2', q: 'Which operators mean “not equal to” in PostgreSQL? (Choose all that apply)',
-    o: ['&lt;&gt;', '!=', '^=', '&gt;='].map(sqlcode),
-    a: [0, 1], why: '&lt;&gt; ve != ikisi de “eşit değil” demektir. ^= sadece Oracle’da çalışır, &gt;= ise “büyük ya da eşit” anlamına gelir.' },
+    o: ['&lt;&gt;', '!=', '=', '&gt;='].map(sqlcode),
+    a: [0, 1], why: '&lt;&gt; ve != ikisi de “eşit değil” demektir. = “eşit”, &gt;= ise “büyük ya da eşit” anlamına gelir.' },
   { l: 'sql-2-2', q: `Will employees who earn exactly 3000 be returned by this condition?<br>${sqlcode('WHERE salary &lt;= 3000')}`,
     o: ['Yes, because &lt;= includes the value 3000', 'No, only salaries below 3000 are returned', 'No, only salaries above 3000 are returned', 'No, because 3000 must be in quotation marks'],
     a: 0, why: '&lt;= “küçük ya da eşit” demektir, bu yüzden maaşı tam 3000 olanlar da gelir. Sayılar da tırnaksız yazılır.' },

@@ -1,10 +1,10 @@
 // SQL 12: veriyi değiştirmek (kaynak: inglizce/SQL/12-1.pdf, 12-2.pdf). SQL 10 ve 11 henüz yok; no: 19 ve 20 onlara ayrıldı.
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre. DML komutları ve sonuçları gerçek PostgreSQL'de denendi
 // (copy_ tabloları employees'e email ve phone_number eklenerek kuruldu).
-// PostgreSQL farkları: CREATE TABLE … AS hiçbir kısıtı (NOT NULL da) kopyalamaz; '' NULL değildir; SYSDATE yok;
-// DATE saat tutmaz; eksik VALUES hata vermez; UPDATE'te SET e.kolon olmaz; ALTER TABLE ADD parantezsiz yazılır.
+// Kullanıcı "Oracle hiç olmayacak" dedi: SYSDATE, '' ile NULL, DATE'te saat, Oracle tablo özeti gibi Oracle'a özel şeyler çıkarıldı;
+// PostgreSQL'deki davranış (CREATE TABLE … AS hiçbir kısıtı kopyalamaz, '' boş metindir, DATE saat tutmaz) düz cümleyle anlatılır.
 // Sessiz düzeltmeler: HAVING GROUP BY'dan sonra, FOR UPDATE ORDER BY'dan sonra yazıldı; dolu tabloya NOT NULL kolon eklenemeyeceği
-// için ALTER TABLE'daki NOT NULL çıkarıldı.
+// için ALTER TABLE'daki NOT NULL çıkarıldı; NOT NULL hatası örneği kopya yerine employees'te gösterilir.
 // sqlcode() sek.js'te, NULLV sql2.js'te tanımlı. no: 21 sadece sıralama ve test adresi (#/test/21) içindir.
 
 SECTIONS.push({
@@ -34,8 +34,7 @@ ${h2('Önce tabloyu kopyala')}
 ${sql(`CREATE TABLE copy_employees
 AS (SELECT *
     FROM employees);`)}
-<p>Kopyada kolonların veri tipleri aynen gelir, ama birincil anahtar ile yabancı anahtar kısıtları (tablolar arasındaki ilişki kuralları) gelmez. Kopyanın yapısına ${sqlcode('\\d copy_employees')} ile, içeriğine ${sqlcode('SELECT * FROM copy_employees;')} ile bakarsın (SQL 2-1).</p>
-${mix('Kopya tablo ve NOT NULL', `Oracle’da kopya tablo NOT NULL kısıtlarını da alır. PostgreSQL’de ${sqlcode('CREATE TABLE … AS')} hiçbir kısıtı kopyalamaz, NOT NULL’ı da.`)}
+<p>Kopyada kolonların veri tipleri aynen gelir, ama hiçbir kısıt gelmez: birincil anahtar, yabancı anahtar (tablolar arasındaki ilişki kuralları) ve NOT NULL kısıtları kopyalanmaz. Kopyanın yapısına ${sqlcode('\\d copy_employees')} ile, içeriğine ${sqlcode('SELECT * FROM copy_employees;')} ile bakarsın (SQL 2-1).</p>
 
 ${h2('INSERT')}
 ${term(`INSERT INTO`, `Tabloya satır eklemek`, `<p>INSERT tabloya yeni bir satır ekler; bunun için üç şey ister: tablonun adı, doldurulacak kolonların adları ve her kolon için bir değer.</p>`, {
@@ -58,32 +57,31 @@ VALUES (210, 'Estate Management', 102, 1700);`)}
 ${dbTable('copy_departments’e eklenen satır', ['department_id', 'department_name', 'manager_id', 'location_id'], [['210', 'Estate Management', '102', '1700']], [], {
   note: `Sorgu çalışır, ama ne yaptığını açıkça görmek için kolon adlarını yazmak daha iyidir.`,
 })}
-${mix('Eksik değer', `Oracle’da kolon adlarını yazmadan eksik değer verirsen hata alırsın. PostgreSQL ${sqlcode("VALUES (220, 'X')")} gibi eksik bir listeyi kabul eder ve kalan kolonları NULL bırakır; fazla değer verirsen “INSERT has more expressions than target columns” hatası verir. Kural yine de aynı: her kolona bir değer ver.`)}
+${mix('Eksik değer', `Kolon adlarını yazmadan eksik değer verirsen PostgreSQL kalan kolonları NULL bırakır; fazla değer verirsen “INSERT has more expressions than target columns” hatası alırsın. Yine de her kolona bir değer ver.`)}
 
 ${h2('Önce tabloya bak')}
-<p>Satır eklemeden önce tablonun özetine bakarsın. Özet her kolon için tekrar eden değere izin verilip verilmediğini (birincil anahtar), kabul edilen veri tipini, ne kadar veri sığdığını ve NULL’a izin verilip verilmediğini gösterir. Oracle’daki copy_employees özeti:</p>
-${dbTable('copy_employees tablosunun özeti', ['Column', 'Data Type', 'Length', 'Precision', 'Scale', 'Primary Key', 'Nullable'], [
-  ['EMPLOYEE_ID', 'NUMBER', '-', '6', '0', '1', '-'],
-  ['FIRST_NAME', 'VARCHAR2', '20', '-', '-', '-', '✓'],
-  ['LAST_NAME', 'VARCHAR2', '25', '-', '-', '-', '-'],
-  ['EMAIL', 'VARCHAR2', '25', '-', '-', '-', '-'],
-  ['PHONE_NUMBER', 'VARCHAR2', '20', '-', '-', '-', '✓'],
-  ['HIRE_DATE', 'DATE', '7', '-', '-', '-', '-'],
-  ['JOB_ID', 'VARCHAR2', '10', '-', '-', '-', '-'],
-  ['SALARY', 'NUMBER', '-', '8', '2', '-', '✓'],
-  ['COMMISSION_PCT', 'NUMBER', '-', '2', '2', '-', '✓'],
-  ['MANAGER_ID', 'NUMBER', '-', '6', '0', '-', '✓'],
-  ['DEPARTMENT_ID', 'NUMBER', '-', '4', '0', '-', '✓'],
-  ['BONUS', 'VARCHAR2', '5', '-', '-', '-', '✓'],
-], [7], { note: `SALARY’nin precision’ı 8, scale’i 2: en fazla 999999.99 olabilir. Nullable’da ✓ olmayan kolonlar (mesela EMAIL) boş bırakılamaz.` })}
-${term(`Length`, `Metin kolonunun uzunluğu`, `<p>Veri tipi metin olan kolonlarda Length, girilebilecek en fazla karakter sayısıdır: FIRST_NAME VARCHAR2 ve Length 20 olduğu için en fazla 20 karakter alır.</p>`, {
-  exam: `Where the Data Type column is a character data type, the Length column specifies the maximum number of characters permitted`,
+<p>Satır eklemeden önce ${sqlcode('\\d')} ile tablonun yapısına bakarsın: her kolonun kabul ettiği veri tipini, ne kadar veri sığdığını ve NULL’a izin verilip verilmediğini görürsün. employees tablosunun yapısı:</p>
+${dbTable('employees', ['Column', 'Type', 'Nullable'], [
+  ['employee_id', 'numeric(6,0)', 'not null'],
+  ['first_name', 'character varying(20)', ''],
+  ['last_name', 'character varying(25)', 'not null'],
+  ['email', 'character varying(25)', 'not null'],
+  ['phone_number', 'character varying(20)', ''],
+  ['hire_date', 'date', 'not null'],
+  ['job_id', 'character varying(10)', 'not null'],
+  ['salary', 'numeric(8,2)', ''],
+  ['commission_pct', 'numeric(2,2)', ''],
+  ['manager_id', 'numeric(6,0)', ''],
+  ['department_id', 'numeric(4,0)', ''],
+  ['bonus', 'character varying(5)', ''],
+], [7], { note: `salary’nin precision’ı 8, scale’i 2: en fazla 999999.99 olabilir. Nullable’da “not null” yazan kolonlar (mesela email) boş bırakılamaz.` })}
+${term(`Length`, `Metin kolonunun uzunluğu`, `<p>Metin kolonlarında parantez içindeki sayı, girilebilecek en fazla karakter sayısıdır: first_name ${sqlcode('character varying(20)')} olduğu için en fazla 20 karakter alır.</p>`, {
+  exam: `For a character data type, the length specifies the maximum number of characters permitted`,
 })}
 ${term(`Precision and scale`, `Sayının basamakları`, `<p>Sayı tiplerinde parantez içindeki iki değerden precision toplam basamak sayısı, scale ise ondalık noktanın sağındaki basamak sayısıdır.</p>`, {
   star: true,
   exam: `Precision is the total number of digits, and Scale is the number of digits to the right of the decimal place`,
 })}
-${mix('Veri tiplerinin adı', `VARCHAR2 ve NUMBER Oracle’daki adlardır. PostgreSQL’de aynı kolonlar ${sqlcode('varchar(20)')} ve ${sqlcode('numeric(8,2)')} olarak görünür.`)}
 
 ${h2('NULL değerli satırlar')}
 <p>INSERT’te her kolonu yazman gerekmez; NULL olabilen kolonları dışarıda bırakabilirsin. Değer isteyen her kolona bir değer verdiysen satır eklenir. EMAIL kolonu NOT NULL olduğu için bu INSERT hata verir:</p>
@@ -91,7 +89,7 @@ ${sql(`INSERT INTO copy_employees
   (employee_id, first_name, last_name, phone_number, hire_date, job_id, salary)
 VALUES
   (302, 'Grigorz', 'Polanski', '8586667641', '2017-06-15', 'IT_PROG', 4200);`)}
-${note(`email yazılmadığı için NULL kalır ve NOT NULL kuralı bozulur. PostgreSQL bunu “null value in column "email" … violates not-null constraint” diye bildirir. PostgreSQL’deki kopya tabloda NOT NULL olmadığı için bu hata sadece email’i NOT NULL olan tabloda çıkar.`)}
+${note(`email yazılmadığı için NULL kalır ve NOT NULL kuralı bozulur. PostgreSQL bunu “null value in column "email" … violates not-null constraint” diye bildirir. Kopya tabloda NOT NULL olmadığı için bu hata sadece email’i NOT NULL olan tabloda çıkar.`)}
 ${term(`Inserting NULL`, `NULL eklemek`, `<p>Kolonu INSERT’te hiç yazmazsan NULL olabilen kolona kendiliğinden NULL girer; açıkça NULL vermek istersen VALUES listesine ${sqlcode('NULL')} yazarsın.</p>`, {
   star: true,
   exam: `To explicitly add a null value to a column that allows nulls, use the NULL keyword in the VALUES list`,
@@ -101,13 +99,12 @@ ${sql(`INSERT INTO copy_employees
 VALUES
   (302, 'Grigorz', 'Polanski', 'gpolanski', NULL, '2017-06-15', 'IT_PROG', 4200);`)}
 ${dbTable('copy_employees’e eklenen satır', ['employee_id', 'first_name', 'last_name', 'email', 'phone_number', 'hire_date', 'job_id', 'salary'], [['302', 'Grigorz', 'Polanski', 'gpolanski', NULLV, '2017-06-15', 'IT_PROG', '4200']])}
-${mix(`Boş tırnak ('')`, `Oracle’da eksik metin ya da tarih için boş tırnak ('') yazarsın, Oracle onu NULL sayar. PostgreSQL’de '' NULL değil boş bir metindir; tarih kolonuna '' yazarsan “invalid input syntax for type date” hatası alırsın. PostgreSQL’de eksik değer için NULL yaz.`)}
+${mix(`Boş tırnak ('')`, `Boş tırnak ('') NULL değil, boş bir metindir; tarih kolonuna '' yazarsan “invalid input syntax for type date” hatası alırsın. Eksik değer için NULL yaz.`)}
 
 ${h2('Özel değerler')}
-${term(`USER`, `Oturumdaki kullanıcı`, `<p>VALUES listesine özel değerler de yazabilirsin: USER o oturumdaki kullanıcının adını, SYSDATE de o anki tarih ve saati girer.</p>`, {
+${term(`USER`, `Oturumdaki kullanıcı`, `<p>VALUES listesine özel değerler de yazabilirsin: USER o oturumdaki kullanıcının adını, CURRENT_DATE de bugünün tarihini girer.</p>`, {
   exam: `USER will insert the current session's username`,
 })}
-${mix('SYSDATE ve PostgreSQL', `SYSDATE sadece Oracle’da vardır; PostgreSQL’de “column "sysdate" does not exist” hatası verir. Bugünün tarihi için ${sqlcode('CURRENT_DATE')} yazarsın. USER PostgreSQL’de de çalışır.`)}
 ${sql(`INSERT INTO copy_employees
   (employee_id, first_name, last_name, email, phone_number, hire_date, job_id, salary)
 VALUES
@@ -115,7 +112,7 @@ VALUES
 <p>Bu satırın last_name’ine oturumdaki kullanıcının adı, hire_date’ine de bugünün tarihi girer.</p>
 
 ${h2('Tarih eklemek')}
-<p>Oracle’da tarihin varsayılan biçimi DD-Mon-YYYY’dir ve saat olarak gece yarısı (00:00:00) da saklanır; PostgreSQL’de varsayılan biçim YYYY-MM-DD’dir. Tarihi başka bir biçimde göstermek için TO_CHAR kullanırsın:</p>
+<p>Tarihin varsayılan biçimi YYYY-MM-DD’dir. Tarihi başka bir biçimde göstermek için TO_CHAR kullanırsın:</p>
 ${sql(`SELECT first_name, TO_CHAR(hire_date, 'Month, fmdd, yyyy')
 FROM employees
 WHERE employee_id = 101;`)}
@@ -129,21 +126,7 @@ ${sql(`INSERT INTO copy_employees
 VALUES
   (301, 'Katie', 'Hernandez', 'khernandez', '8586667641',
    TO_DATE('July 8, 2017', 'Month fmdd, yyyy'), 'MK_REP', 4200);`)}
-<p>Oracle’da TO_DATE’e saati de verirsen gece yarısı yerine o saat saklanır:</p>
-${sql(`INSERT INTO copy_employees
-  (employee_id, first_name, last_name, email, phone_number, hire_date, job_id, salary)
-VALUES
-  (303, 'Angelina', 'Wright', 'awright', '4159982010',
-   TO_DATE('July 10, 2017 17:20', 'Month fmdd, yyyy HH24:MI'), 'MK_REP', 3600);
-
-SELECT first_name, last_name,
-  TO_CHAR(hire_date, 'dd-Mon-YYYY HH24:MI') AS "Date and Time"
-FROM copy_employees
-WHERE employee_id = 303;`)}
-${dbTable('PostgreSQL’deki sonuç', ['first_name', 'last_name', 'Date and Time'], [['Angelina', 'Wright', '10-Jul-2017 00:00']], [], {
-  note: `Oracle’da sonuç 10-Jul-2017 17:20 olur. PostgreSQL’de saat kayboldu.`,
-})}
-${mix('DATE ve saat', `Oracle’da DATE saati de tutar. PostgreSQL’de DATE sadece günü tutar ve TO_DATE saati atar; saati saklamak için kolonun tipi ${sqlcode('timestamp')} olmalı ve ${sqlcode('TO_TIMESTAMP')} kullanılmalıdır.`)}
+<p>DATE kolonu sadece günü tutar; TO_DATE’e saat de verirsen saat atılır. Saati de saklamak istiyorsan kolonun tipi ${sqlcode('timestamp')} olmalı ve metni ${sqlcode('TO_TIMESTAMP')} ile çevirmelisin.</p>
 
 ${h2('Alt sorguyla satır kopyalamak')}
 <p>Şimdiye kadarki her INSERT tek satır ekledi. 100 satırı kopyalamak için 100 ayrı INSERT yazmak çok zaman alırdı. Bunun yerine INSERT’in içine bir alt sorgu (subquery), yani başka bir SELECT yazarsın; alt sorgunun döndürdüğü bütün satırlar tabloya eklenir.</p>
@@ -239,7 +222,7 @@ SET department_name = (SELECT d.department_name
 ${dbTable('copy_employees', ['last_name', 'department_id', 'department_name'], [['King', '90', 'Executive'], ['Kochhar', '90', 'Executive'], ['De Haan', '90', 'Executive'], ['Hunold', '60', 'IT'], ['...', '...', '...']], [], {
   note: `Her satırda alt sorgu o çalışanın department_id’sini kullanıp departmanın adını buldu.`,
 })}
-${mix('ALTER TABLE ve SET’te alias', `Oracle’da ${sqlcode('ADD (department_name varchar2(30))')} diye parantezle yazılır; PostgreSQL’de parantez yazılmaz ve tip ${sqlcode('varchar')} olur. Oracle’da ${sqlcode('SET e.department_name = …')} yazabilirsin; PostgreSQL’de SET’teki kolonun önüne alias yazılmaz, yazarsan “column "e" of relation "copy_employees" does not exist” hatası alırsın.`)}
+${mix('SET’te alias', `SET’teki kolonun önüne alias yazılmaz; ${sqlcode('SET e.department_name = …')} yazarsan “column "e" of relation "copy_employees" does not exist” hatası alırsın. Alias’ı alt sorguda kullanırsın.`)}
 
 ${h2('DELETE')}
 ${term(`DELETE`, `Satır silmek`, `<p>DELETE tablodaki var olan satırları siler; iki şey ister: tablonun adı ve hangi satırların silineceğini söyleyen koşul.</p>`, {
@@ -271,10 +254,10 @@ ${term(`Integrity constraint`, `Bütünlük kısıtı`, `<p>Integrity constraint
   star: true,
   exam: `If any rule would be broken, the table is not updated and an error is returned`,
 })}
-<p>last_name NOT NULL’dır ve 999 numaralı çalışan yoktur; alt sorgu NULL döndürdüğü için bu UPDATE NOT NULL kuralını bozar ve hata verir:</p>
-${sql(`UPDATE copy_employees
+<p>employees’te last_name NOT NULL’dır ve 999 numaralı çalışan yoktur; alt sorgu NULL döndürdüğü için bu UPDATE NOT NULL kuralını bozar ve “null value in column "last_name" … violates not-null constraint” hatası verir:</p>
+${sql(`UPDATE employees
 SET last_name = (SELECT last_name
-                 FROM copy_employees
+                 FROM employees
                  WHERE employee_id = 999)
 WHERE employee_id = 101;`)}
 <p>employees’teki department_id, departments’taki department_id’ye bağlı bir yabancı anahtardır; böylece her çalışan gerçekten var olan bir departmana ait olur. departments’ta 10 ve 20 var, 15 yok. Hangisi hata verir?</p>
@@ -283,7 +266,7 @@ ${table(['Komut', 'Sonuç'], [
   [sqlcode('DELETE FROM departments WHERE department_id = 10;'), '10 numaralı departmanda çalışan varsa <b>hata verir</b>.'],
   [sqlcode('UPDATE employees SET department_id = 10 WHERE department_id = 20;'), '<b>Çalışır</b>, çünkü 10 numaralı departman var.'],
 ])}
-<p>Kopya tablolarda birincil anahtar ve yabancı anahtar hatası görmezsin, çünkü ${sqlcode('CREATE TABLE … AS (SELECT …)')} satırları kopyalar ama bu kısıtları kopyalamaz. Oracle’da kopyalar NOT NULL kısıtını aldığı için NOT NULL hatası görebilirsin; PostgreSQL’de kopyalar NOT NULL’ı da almaz.</p>
+<p>Kopya tablolarda kısıt hatası görmezsin, çünkü ${sqlcode('CREATE TABLE … AS (SELECT …)')} satırları kopyalar ama birincil anahtar, yabancı anahtar ve NOT NULL kısıtlarını kopyalamaz.</p>
 
 ${h2('SELECT … FOR UPDATE')}
 ${term(`FOR UPDATE`, `Satırları kilitlemek`, `<p>Normal bir SELECT satırları kilitlemez; FOR UPDATE eklersen sorgunun döndürdüğü bütün satırlar kilitlenir ve sen COMMIT ya da ROLLBACK yapana kadar başkası onları değiştiremez ya da silemez.</p>`, {

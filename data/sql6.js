@@ -1,7 +1,7 @@
 // SQL 6: tabloları birleştirmek (kaynak: inglizce/SQL/6-1.pdf … 6-4.pdf). 5. bölüm henüz yok; no: 14 ona ayrıldı.
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre, sonuç tabloları gerçek PostgreSQL çıktısıyla karşılaştırıldı.
-// 6-4'teki hierarchical query (START WITH, CONNECT BY PRIOR, LEVEL) sadece Oracle'da var. Kullanıcı "sadece kavram" dedi:
-// kavramlar ve Oracle komutlarının ne işe yaradığı kısaca anlatılır, WITH RECURSIVE yazılmaz.
+// 6-4'teki hierarchical query (START WITH, CONNECT BY PRIOR, LEVEL) sadece Oracle'da var; kullanıcı "Oracle hiç olmayacak"
+// dediği için çıkarıldı, 6-4'te sadece self-join anlatılır.
 // sqlcode() sek.js'te, NULLV sql2.js'te tanımlı. no: 15 sadece sıralama ve test adresi (#/test/15) içindir.
 
 SECTIONS.push({
@@ -26,7 +26,7 @@ ${term(`Join`, `Birleştirme`, `<p>Join, iki ya da daha fazla tablonun kolonlar�
 })}
 
 ${h2('ANSI ve SQL standartları')}
-<p>Tabloları birleştirmek için iki yazım vardır: Oracle’a özel join’ler ve <b>ANSI/ISO SQL 99</b> standardına uyan join’ler. Bu bölümdeki bütün join’ler ANSI-99 yazımıdır ve PostgreSQL’de de aynen çalışır.</p>
+<p>Bu bölümdeki bütün join’ler <b>ANSI/ISO SQL 99</b> standardına uyar.</p>
 ${term(`ANSI`, `Amerikan Ulusal Standartlar Enstitüsü`, `<p>ANSI (American National Standards Institute), 1918’de kurulmuş, kâr amacı gütmeyen özel bir kuruluştur ve ABD’de gönüllü standartları yönetir.</p>`, {
   exam: `American National Standards Institute`,
 })}
@@ -100,7 +100,6 @@ WHERE last_name = 'Higgins';`)}
 ${dbTable('Sonuç', ['first_name', 'last_name', 'department_id', 'department_name'], [['Shelley', 'Higgins', '110', 'Accounting']], [], {
   note: `Birleşen satırlardan sadece Higgins kaldı.`,
 })}
-${mix('USING’deki kolonun önüne tablo adı', `USING’de yazdığın kolonun önüne tablo adı ya da alias koymamalısın; ${sqlcode('employees.department_id')} değil, sadece ${sqlcode('department_id')} yazarsın. Oracle’da bu hata verir. PostgreSQL hata vermez, ama kural aynıdır.`)}
 
 ${h2('ON')}
 ${term(`ON clause`, `ON ile birleştirme`, `<p>ON, birleştirme koşulunu kendin yazdığın join’dir; birleştirilecek kolonların adı farklıysa ya da koşulda =’ten başka bir operatör (&lt;, &gt;, BETWEEN) varsa USING işe yaramaz, ON kullanırsın.</p>`, {
@@ -219,8 +218,8 @@ ${dbTable('Sonuç', ['last_name', 'Job', 'Old job', 'end_date'], [
     {
       id: 'sql-6-4',
       label: 'SQL 6-4',
-      title: 'Self-join ve hiyerarşik sorgular',
-      en: 'Self-Joins and Hierarchical Queries',
+      title: 'Self-join',
+      en: 'Self-Joins',
       html: `
 ${h2('Bir tabloyu kendisiyle birleştirmek')}
 <p>Veri modellemede bir entity’nin kendisiyle ilişkisi olabildiğini görmüştün: bir çalışan aynı zamanda başka çalışanların yöneticisidir. Buna recursive ya da “pig’s ear” (domuz kulağı) ilişki denir. employees tablosunda bu, her çalışanın manager_id’sinin yöneticisinin employee_id’sini göstermesiyle tutulur.</p>
@@ -245,38 +244,6 @@ ${dbTable('Sonuç', ['Works for'], [['Kochhar works for King'], ['De Haan works 
   note: `King hiç gelmiyor, çünkü manager_id’si NULL ve eşleşeceği bir yönetici yok.`,
 })}
 
-${h2('Hiyerarşik sorgular')}
-${mix('Hiyerarşik sorgular ve PostgreSQL', `Bu kısımdaki <b>START WITH</b>, <b>CONNECT BY PRIOR</b> ve <b>LEVEL</b> sadece Oracle’da vardır, PostgreSQL’de çalışmaz. Kavramları ve bu komutların ne işe yaradığını bilmen yeterli.`)}
-${term(`Hierarchical query`, `Hiyerarşik sorgu`, `<p>Self-join her çalışanın sadece doğrudan yöneticisini gösterir; hiyerarşik sorgu ise o yöneticinin de kime bağlı olduğunu, onun da kime bağlı olduğunu adım adım izleyip şirketin organizasyon şemasını çıkarır.</p>`, {
-  star: true,
-  exam: `A method of reporting the branches of a tree in a specific order`,
-})}
-${term(`Tree walking`, `Ağaçta gezinmek`, `<p>İlişkisel veritabanı kayıtları hiyerarşik olarak saklamaz; tek bir tablonun satırları arasında hiyerarşik bir ilişki varsa, ağacı adım adım kurma işine tree walking denir.</p>`, {
-  star: true,
-  exam: `Enables the hierarchy to be constructed`,
-  more: `<p>Aile ağaçları, hayvan yetiştiriciliği, şirket yönetimi ve ürünlerin parça parça montajı bu tür ağaçlara örnektir.</p>`,
-})}
-${term(`Tree structure, root, branches`, `Ağaç yapısı, kök, dallar`, `<p>Bir aile ağacı gibi düşün: en üstteki kişi kök (root) olur, ona bağlı olanlar dallardır (branches) ve her dalın kendi dalları olabilir.</p>`, {
-  exam: `Branches can have their own branches`,
-})}
-<p>Oracle’daki üç anahtar kelime şu işleri yapar:</p>
-${table(['Oracle’da', 'Ne yapar?'], [
-  ['<b>START WITH</b>', 'Ağacın kökü olacak satırı seçer, mesela King.'],
-  ['<b>CONNECT BY PRIOR</b>', 'Satırların birbirine nasıl bağlanacağını söyler: bir satırın employee_id’si, altındakilerin manager_id’sidir.'],
-  ['<b>LEVEL</b>', 'Satırın kökten kaç adım aşağıda olduğunu verir: kök 1, bir alttakiler 2, onların altı 3. Gerçekte var olmayan bir kolon (pseudo-column) olarak çalışır.'],
-])}
-<p>LEVEL’a göre her satırı biraz daha içeri kaydırınca organizasyon şeması ortaya çıkar. Burada her seviye iki alt çizgiyle içeri kaydırıldı:</p>
-${dbTable('Oracle’da hazırlanan rapor', ['Org_Chart'], [['King'], ['__Kochhar'], ['____Whalen'], ['____Higgins'], ['______Gietz'], ['__De Haan'], ['____Hunold'], ['______Ernst'], ['...']], [], {
-  note: `King kök; Kochhar ve De Haan ona bağlı. Gietz, Higgins’e; Higgins de Kochhar’a bağlı olduğu için Gietz üç seviye içeride.`,
-})}
-${term(`Top down / bottom up`, `Yukarıdan aşağı, aşağıdan yukarı`, `<p>Ağacı kökten başlayıp aşağı doğru dolaşabilirsin; en alttaki bir çalışandan, mesela Grant’ten başlayıp yukarı doğru da çıkabilirsin: Grant, Zlotkey, King.</p>`, {
-  exam: `Bottom up: move the keyword PRIOR to after the equals sign`,
-})}
-${term(`Pruning`, `Dal budamak`, `<p>Ağaçtan bir satırı çıkarabilirsin: koşulu WHERE’e yazarsan sadece o satır çıkar, birleştirme koşuluna (CONNECT BY) yazarsan o satır altındaki bütün dalla birlikte çıkar.</p>`, {
-  star: true,
-  exam: `If the WHERE clause is used, only the row named in the statement is excluded; if the CONNECT BY PRIOR clause is used, the entire branch is excluded`,
-})}
-<p>Mesela Higgins’i WHERE ile çıkarırsan Gietz listede kalır ve sanki doğrudan Kochhar’a bağlıymış gibi görünür. CONNECT BY ile çıkarırsan Higgins ile birlikte Gietz de gider.</p>
 `,
     },
   ],

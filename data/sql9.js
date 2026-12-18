@@ -1,8 +1,7 @@
 // SQL 9: GROUP BY ve HAVING (kaynak: inglizce/SQL/9-1.pdf).
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre, employees sonuçları gerçek PostgreSQL çıktısıyla karşılaştırıldı.
-// PostgreSQL farkları: iç içe grup fonksiyonu (MAX(AVG(...))) hata verir; GROUP BY'da alias'a izin verilir;
-// HAVING, GROUP BY'dan önce yazılamaz. İç içe fonksiyonların PostgreSQL karşılığı alt sorgu gerektirdiği için yazılmaz,
-// kavram anlatılır. wf_countries deneme veritabanında yok; onun sonuç tablosu olduğu gibi verilir.
+// Kullanıcı "Oracle hiç olmayacak" dedi: iç içe grup fonksiyonu (Oracle'a özel) ve "GROUP BY'da alias kullanılamaz" kuralı
+// (PostgreSQL'de geçerli değil) çıkarıldı; HAVING, GROUP BY'dan önce yazılamaz. wf_countries deneme veritabanında yok; onun sonuç tablosu olduğu gibi verilir.
 // sqlcode() sek.js'te, NULLV sql2.js'te tanımlı. no: 18 sadece sıralama ve test adresi (#/test/18) içindir.
 
 SECTIONS.push({
@@ -59,7 +58,7 @@ ${term(`Columns in GROUP BY`, `SELECT’teki kolon GROUP BY’da da olmalı`, `<
 ${sql(`SELECT job_id, last_name, AVG(salary)
 FROM employees
 GROUP BY job_id;`)}
-${note(`Bu sorgu hata verir. job_id sorun değil, çünkü her job_id grubu tek satır üretir. Ama aynı job_id’de birden fazla çalışan olabilir (SA_REP’te üç kişi var), bu yüzden last_name o tek satıra sığmaz. PostgreSQL bunu “column "employees.last_name" must appear in the GROUP BY clause or be used in an aggregate function” diye bildirir; Oracle’daki hata “ORA-00979: not a GROUP BY expression” olur.`)}
+${note(`Bu sorgu hata verir. job_id sorun değil, çünkü her job_id grubu tek satır üretir. Ama aynı job_id’de birden fazla çalışan olabilir (SA_REP’te üç kişi var), bu yüzden last_name o tek satıra sığmaz. PostgreSQL bunu “column "employees.last_name" must appear in the GROUP BY clause or be used in an aggregate function” diye bildirir.`)}
 
 ${h2('COUNT ile gruplamak')}
 <p>wf_countries’te her bölgede kaç ülke olduğunu sayan sorgu:</p>
@@ -82,10 +81,8 @@ ${dbTable('Sonuç', ['department_id', 'max'], [[NULLV, '7000'], ['90', '17000'],
 <p>GROUP BY kullanırken şunları unutma:</p>
 <ul>
   <li>SELECT’te bir grup fonksiyonunun yanında başka kolonlar da varsa, o kolonların her biri GROUP BY’da da olmalıdır.</li>
-  <li>GROUP BY’da kolon alias’ı kullanamazsın.</li>
   <li>WHERE, satırları gruplara ayrılmadan önce eler.</li>
 </ul>
-${mix('GROUP BY’da alias', `Oracle’da GROUP BY’a kolon alias’ı yazamazsın. PostgreSQL buna izin verir (${sqlcode('SELECT department_id AS dept … GROUP BY dept')} çalışır), ama kural aynıdır: GROUP BY’a kolonun kendi adını yaz.`)}
 
 ${h2('Grupların içinde gruplar')}
 ${term(`GROUP BY on more than one column`, `Birden fazla kolona göre gruplamak`, `<p>GROUP BY’a birden fazla kolon yazarsan gruplar daha küçük gruplara bölünür; mesela çalışanları önce departmana, sonra her departmanın içinde işe göre gruplarsın.</p>`, {
@@ -99,16 +96,6 @@ GROUP BY department_id, job_id;`)}
 ${dbTable('Sonuç', ['department_id', 'job_id', 'count'], [['110', 'AC_ACCOUNT', '1'], ['50', 'ST_CLERK', '4'], ['80', 'SA_REP', '2'], ['90', 'AD_VP', '2'], ['50', 'ST_MAN', '1'], ['...', '...', '...']], [], {
   note: `Her departmanda her işi kaç çalışanın yaptığı görünüyor: 50 numaralı departmanda 4 ST_CLERK ve 1 ST_MAN var.`,
 })}
-
-${h2('İç içe grup fonksiyonları')}
-${mix('İç içe grup fonksiyonları ve PostgreSQL', `PostgreSQL grup fonksiyonlarını iç içe yazmana izin vermez; ${sqlcode('MAX(AVG(salary))')} “aggregate function calls cannot be nested” hatası verir. Bu kısım Oracle’da çalışır; kavramı bilmen yeterli.`)}
-${term(`Nesting group functions`, `Grup fonksiyonunu iç içe yazmak`, `<p>Oracle’da GROUP BY kullanıldığında grup fonksiyonları en fazla iki kat iç içe yazılabilir.</p>`, {
-  exam: `Group functions can be nested to a depth of two when GROUP BY is used`,
-})}
-${sql(`SELECT max(avg(salary))
-FROM employees
-GROUP BY department_id;`)}
-<p>Bu sorgu Oracle’da <b>tek</b> bir değer döndürür: önce her departmanın ortalama maaşını bulur, sonra bu listeden en büyüğünü seçer.</p>
 
 ${h2('HAVING')}
 <p>Her departmandaki en yüksek maaşı, ama sadece birden fazla çalışanı olan departmanlar için istiyorsun. Koşulu WHERE’e yazarsan hata alırsın, çünkü WHERE tek tek satırları seçer, grupları değil; bu yüzden WHERE’de grup fonksiyonu kullanamazsın:</p>
@@ -147,7 +134,7 @@ WHERE condition
 GROUP BY column
 HAVING group_condition
 ORDER BY column;`)}
-${mix('HAVING’in yeri', `Oracle, HAVING’i GROUP BY’dan önce yazmana izin verir, ama bu önerilmez. PostgreSQL’de HAVING’i GROUP BY’dan önce yazarsan “syntax error” alırsın; her zaman yukarıdaki sırayla yaz.`)}
+${mix('HAVING’in yeri', `HAVING’i GROUP BY’dan önce yazarsan “syntax error” alırsın; her zaman yukarıdaki sırayla yaz.`)}
 `,
     },
   ],

@@ -1,33 +1,28 @@
-// SQL 7: Oracle'a özel join yazımı (kaynak: inglizce/SQL/7-1.pdf, 7-2.pdf).
+// SQL 7: virgülle join yazımı (kaynak: inglizce/SQL/7-1.pdf, 7-2.pdf; slaytlar bunu "Oracle proprietary join" diye anlatır).
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre, sonuç tabloları gerçek PostgreSQL çıktısıyla karşılaştırıldı.
-// Virgülle yazılan join (FROM t1, t2 WHERE ...) PostgreSQL'de de çalışır; sadece outer join'deki (+) çalışmaz.
-// (+) için PostgreSQL'de çalışan karşılık, slayttaki ANSI karşılık tablosundan (LEFT/RIGHT/FULL OUTER JOIN) verilir.
+// Kullanıcı "Oracle hiç olmayacak" dedi: virgülle yazılan join PostgreSQL'de çalıştığı için kalır, Oracle'ın adı geçmez;
+// 7-2'deki (+) işaretli outer join sadece Oracle'da olduğu için çıkarıldı.
 // sqlcode() sek.js'te tanımlı. no: 16 sadece sıralama ve test adresi (#/test/16) içindir.
 
 SECTIONS.push({
   no: 16,
   label: 'SQL 7',
-  title: 'Oracle’ın join yazımı',
+  title: 'WHERE ile birleştirme',
   en: 'Database Programming with SQL, Section 7',
   quizSub: 'SQL Section 7 quiz',
-  desc: 'Tabloları FROM’da virgülle yazıp birleştirme koşulunu WHERE’e koymayı öğreneceksin: equijoin, Cartesian product, nonequijoin ve Oracle’ın (+) işaretli outer join’i.',
+  desc: 'Tabloları FROM’da virgülle yazıp birleştirme koşulunu WHERE’e koymayı öğreneceksin: equijoin, Cartesian product ve nonequijoin.',
   lessons: [
     // -------------------------------------------------------------- SQL 7-1
     {
       id: 'sql-7-1',
       label: 'SQL 7-1',
       title: 'Equijoin ve Cartesian product',
-      en: 'Oracle Equijoin and Cartesian Product',
+      en: 'Equijoin and Cartesian Product',
       html: `
-${h2('İki join yazımı')}
-<p>Tabloları birleştirmek için iki yazım vardır: SQL 6’da gördüğün <b>ANSI/ISO SQL 99</b> join’leri ve Oracle’a özel <b>proprietary</b> join’ler. Eski Oracle veritabanları (Oracle 9i’den önceki sürümler) sadece Oracle yazımını kabul ediyordu ve bu veritabanlarının çoğu hâlâ kullanılıyor.</p>
-${term(`Proprietary join`, `Oracle’a özel join`, `<p>Proprietary join, tabloları FROM’da virgülle ayırıp birleştirme koşulunu WHERE’e yazdığın Oracle join yazımıdır.</p>`, {
-  star: true,
-  exam: `To query data from more than one table using the Oracle proprietary syntax, use a join condition in the WHERE clause`,
-})}
-${mix('Bu yazım PostgreSQL’de çalışır mı?', `Virgülle yazılan join (${sqlcode('FROM employees, jobs WHERE …')}) PostgreSQL’de de aynen çalışır. Çalışmayan tek şey SQL 7-2’deki outer join’in (+) işaretidir.`)}
-<p>Her Oracle join’inin bir ANSI karşılığı vardır:</p>
-${table(['Oracle’da', 'ANSI/ISO SQL 99 karşılığı'], [
+${h2('JOIN yazmadan birleştirmek')}
+<p>SQL 6’da tabloları JOIN ile birleştirdin. Aynı işi JOIN yazmadan da yapabilirsin: tabloları FROM’da virgülle ayırır, birleştirme koşulunu WHERE’e yazarsın.</p>
+<p>Bu yazımdaki her join’in JOIN’li bir karşılığı vardır:</p>
+${table(['Virgüllü yazımda', 'JOIN’li karşılığı'], [
   ['<b>Cartesian product</b>', 'CROSS JOIN'],
   ['<b>Equijoin</b>', 'NATURAL JOIN, JOIN USING, JOIN ON (koşul = ise)'],
   ['<b>Nonequijoin</b>', 'JOIN ON (koşul = dışında bir şeyse)'],
@@ -38,6 +33,7 @@ ${sql(`SELECT table1.column, table2.column
 FROM table1, table2
 WHERE table1.column1 = table2.column2;`)}
 ${term(`Join condition`, `Birleştirme koşulu`, `<p>Join condition, WHERE’de iki tablonun satırlarının nasıl eşleşeceğini söyleyen koşuldur, mesela ${sqlcode('employees.job_id = jobs.job_id')}.</p>`, {
+  star: true,
   exam: `The WHERE clause specifies how the tables are to be joined`,
 })}
 ${term(`Qualifying columns`, `Kolonun önüne tablo adını yazmak`, `<p>Kolonu ${sqlcode('tablename.columnname')} biçiminde, önüne tablo adını koyarak yazmaya qualifying your columns denir; iki tabloda adı aynı olan bir kolonda bunu yapmak zorundasın.</p>`, {
@@ -47,7 +43,7 @@ ${term(`Qualifying columns`, `Kolonun önüne tablo adını yazmak`, `<p>Kolonu 
 })}
 
 ${h2('Equijoin')}
-${term(`Equijoin`, `Eşitlikle birleştirme`, `<p>Equijoin, birleştirme koşulunda = kullanır ve belirtilen kolonlarda değeri aynı olan satırları birleştirir; ANSI’deki karşılığı NATURAL JOIN, JOIN USING ya da = ile yazılan JOIN ON’dur.</p>`, {
+${term(`Equijoin`, `Eşitlikle birleştirme`, `<p>Equijoin, birleştirme koşulunda = kullanır ve belirtilen kolonlarda değeri aynı olan satırları birleştirir; JOIN’li yazımdaki karşılığı NATURAL JOIN, JOIN USING ya da = ile yazılan JOIN ON’dur.</p>`, {
   star: true,
   exam: `Sometimes called a "simple" or "inner" join; combines rows that have the same values for the specified columns`,
 })}
@@ -92,7 +88,7 @@ WHERE e.job_id = j.job_id
 ${note(`employees’e e adı verildiği için ${sqlcode('employees.job_id')} hata verir. PostgreSQL bunu “invalid reference to FROM-clause entry for table "employees"” diye bildirir.`)}
 
 ${h2('Cartesian product')}
-${term(`Cartesian product`, `Kartezyen çarpım`, `<p>WHERE’de birleştirme koşulu yoksa ya da koşul yanlışsa, bir tablonun her satırı öbür tablonun her satırıyla eşleşir; buna Cartesian product denir ve ANSI’deki karşılığı CROSS JOIN’dir.</p>`, {
+${term(`Cartesian product`, `Kartezyen çarpım`, `<p>WHERE’de birleştirme koşulu yoksa ya da koşul yanlışsa, bir tablonun her satırı öbür tablonun her satırıyla eşleşir; buna Cartesian product denir ve JOIN’li yazımdaki karşılığı CROSS JOIN’dir.</p>`, {
   star: true,
   exam: `To avoid a Cartesian product, always include a valid join condition in a WHERE clause`,
 })}
@@ -128,12 +124,12 @@ ${dbTable('Sonuç', ['last_name', 'city'], [['Hartstein', 'Toronto'], ['Fay', 'T
     {
       id: 'sql-7-2',
       label: 'SQL 7-2',
-      title: 'Nonequijoin ve Oracle outer join',
-      en: 'Oracle Nonequijoins and Outer Joins',
+      title: 'Nonequijoin',
+      en: 'Nonequijoins',
       html: `
 ${h2('Nonequijoin')}
 <p>Matematikten aldığın 92 puan bir tablonun GRADES kolonunda, harf notun da başka bir tablonun LETTER_GRADE kolonunda duruyor olsun. İki tabloda eşit değerli bir kolon olmadığı için puanı harf notuyla = ile eşleştiremezsin.</p>
-${term(`Nonequijoin`, `Eşitlik olmadan birleştirme`, `<p>Veri bir aralık olarak tutuluyorsa tabloları = ile değil, değerin hangi aralığa düştüğüne bakarak birleştirirsin; buna nonequijoin denir ve ANSI’deki karşılığı = dışında bir koşulla yazılan JOIN ON’dur.</p>`, {
+${term(`Nonequijoin`, `Eşitlik olmadan birleştirme`, `<p>Veri bir aralık olarak tutuluyorsa tabloları = ile değil, değerin hangi aralığa düştüğüne bakarak birleştirirsin; buna nonequijoin denir ve JOIN’li yazımdaki karşılığı = dışında bir koşulla yazılan JOIN ON’dur.</p>`, {
   star: true,
   exam: `When data is recorded using a range, retrieving it is the job of a nonequijoin`,
 })}
@@ -146,24 +142,8 @@ ${dbTable('Sonuç', ['last_name', 'salary', 'grade_level', 'lowest_sal', 'highes
   ['Vargas', '2500', 'A', '1000', '2999'], ['Matos', '2600', 'A', '1000', '2999'], ['Davies', '3100', 'B', '3000', '5999'], ['Rajs', '3500', 'B', '3000', '5999'], ['Fay', '6000', 'C', '6000', '9999'], ['...', '...', '...', '...', '...'],
 ], [], { note: `Fay’in 6000’lik maaşı C aralığının alt sınırına eşit; BETWEEN sınırları da kapsadığı için C ile eşleşti.` })}
 
-${h2('Oracle’da outer join')}
-<p>Şimdiye kadarki join’ler sadece iki tabloda da eşi olan satırları getirdi; eşi olmayanlar sonuçta yoktu. Bazen bir tablonun bütün satırlarını, öbür tabloda eşi olmasa bile görmek istersin.</p>
-${term(`Oracle outer join (+)`, `Oracle’ın artı işaretli outer join’i`, `<p>Oracle yazımında outer join için, WHERE’de <b>eksik veri olabilecek tablonun</b> kolon adının arkasına (+) eklersin.</p>`, {
-  star: true,
-  exam: `To indicate which table may have missing data using Oracle join syntax, add a plus sign (+) after the table's column name in the WHERE clause`,
-})}
-${mix('(+) ve PostgreSQL', `(+) işareti sadece Oracle’da vardır; PostgreSQL’de “syntax error” verir. PostgreSQL’de aşağıdaki tablonun ANSI sütunundaki LEFT, RIGHT ve FULL OUTER JOIN’i kullanırsın (SQL 6-3).`)}
-<p>employees e ile departments d’yi birleştirirken koşul iki yazımda da ${sqlcode('e.department_id = d.department_id')} olur. ANSI’de bu koşul ON’a yazılır, Oracle’da ise WHERE’e yazılır ve (+) eklenir:</p>
-${table(['ANSI/ISO SQL (PostgreSQL’de bunu yazarsın)', 'Oracle’da WHERE’e yazılan'], [
-  [sqlcode('LEFT OUTER JOIN'), sqlcode('e.department_id = d.department_id(+)')],
-  [sqlcode('RIGHT OUTER JOIN'), sqlcode('e.department_id(+) = d.department_id')],
-  [sqlcode('FULL OUTER JOIN'), 'Doğrudan karşılığı yok'],
-])}
-<p>(+) departments tarafındaysa eksik veri departments’tadır, yani sorgu <b>bütün çalışanları</b> getirir; departmanı olmayan Grant da gelir ve departman kolonları NULL olur. Bu, LEFT OUTER JOIN’le aynı sonuçtur.</p>
-<p>(+) employees tarafındaysa sorgu <b>bütün departmanları</b> getirir; hiç çalışanı olmayan Contracting de gelir ve last_name NULL olur. Bu da RIGHT OUTER JOIN’le aynı sonuçtur.</p>
-${term(`Full outer join in Oracle syntax`, `İki tarafa da (+) yazılamaz`, `<p>Koşulun iki tarafına da (+) koyarak FULL OUTER JOIN yapamazsın; ${sqlcode('e.department_id(+) = d.department_id(+)')} Oracle’da hata verir.</p>`, {
-  exam: `NEVER table1.column(+) = table2.column(+)`,
-})}
+${h2('Eşi olmayan satırlar')}
+<p>Virgüllü yazımdaki join’ler sadece iki tabloda da eşi olan satırları getirir. Bir tablonun eşi olmayan satırlarını da görmek istersen SQL 6-3’teki LEFT, RIGHT ya da FULL OUTER JOIN’i kullanırsın.</p>
 `,
     },
   ],

@@ -15,7 +15,7 @@ QUIZZES[12] = [
     a: 0, why: 'NOT koşulu tersine çevirir. Böylece listedeki iki değerden biri olmayan satırlar gelir.' },
   { l: 'sql-3-1', q: 'In which order are the logical operators evaluated?',
     o: ['NOT, AND, OR', 'OR, AND, NOT', 'AND, OR, NOT', 'From left to right, as they are written'],
-    a: 0, why: 'Önce NOT, sonra AND, en son OR değerlendirilir. Bu sıra Oracle’da da PostgreSQL’de de aynıdır.' },
+    a: 0, why: 'Önce NOT, sonra AND, en son OR değerlendirilir.' },
   { l: 'sql-3-1', tf: true, q: 'Arithmetic operators are evaluated before the concatenation operator.',
     a: true, why: 'Öncelik sırasında aritmetik işlemler birinci, birleştirme (||) ikincidir. Bu yüzden last_name||salary*1.05 yazınca önce çarpma yapılır.' },
   { l: 'sql-3-1', q: `Bruce Ernst works in department 60. Is he returned by this condition?<br>${sqlcode(`WHERE department_id IN(50,80) AND first_name LIKE 'C%' OR last_name LIKE '%s%'`)}`,

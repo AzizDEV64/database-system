@@ -1,5 +1,5 @@
 // SQL 8: grup fonksiyonları (kaynak: inglizce/SQL/8-1.pdf, 8-2.pdf).
-// 8-2'deki NVL PostgreSQL'de yok; sorgular COALESCE ile yazılır, NVL bir Karıştırma kutusunda anlatılır.
+// 8-2'deki NVL Oracle'a özel; kullanıcı "Oracle hiç olmayacak" dediği için yerine COALESCE anlatılır.
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre, employees sonuçları gerçek PostgreSQL çıktısıyla karşılaştırıldı.
 // wf_countries deneme veritabanında yok; onun örnekleri tek fonksiyonluk olduğu için kısa bir tabloda verilir.
 // SUM(area) sorgusuna WHERE region_id = 29 eklendi (sonuç 241424 bölge 29'un toplamı; AVG örneğiyle tutarlı).
@@ -55,7 +55,7 @@ ${term(`Group functions in WHERE`, `WHERE’de grup fonksiyonu olmaz`, `<p>Grup 
 ${sql(`SELECT last_name, first_name
 FROM employees
 WHERE salary = MIN(salary);`)}
-${note(`PostgreSQL bu sorguda “aggregate functions are not allowed in WHERE” hatası verir. Oracle’daki hata ise “ORA-00934: group function is not allowed here” olur.`)}
+${note(`PostgreSQL bu sorguda “aggregate functions are not allowed in WHERE” hatası verir.`)}
 
 ${h2('Örnekler')}
 <p>MIN ve MAX her veri tipiyle çalışır. Sayıda en küçük ya da en büyük sayıyı, metinde alfabede ilk ya da son geleni, tarihte en eski ya da en yeni tarihi verir. Dünya ülkelerini tutan wf_countries tablosunda:</p>
@@ -122,8 +122,8 @@ ${h2('Kurallar')}
     {
       id: 'sql-8-2',
       label: 'SQL 8-2',
-      title: 'COUNT, DISTINCT ve NVL',
-      en: 'COUNT, DISTINCT, NVL',
+      title: 'COUNT, DISTINCT ve COALESCE',
+      en: 'COUNT, DISTINCT, COALESCE',
       html: `
 ${h2('COUNT')}
 <p>Okuldaki bütün öğrencileri elle saymak zor bir iş olurdu. Grup fonksiyonları bu tür hesapları veriyi bir araya toplayarak kolayca yapar.</p>
@@ -202,13 +202,12 @@ ${sql(`SELECT COUNT(DISTINCT salary)
 FROM employees;`)}
 ${dbTable('Sonuç', ['count'], [['18']])}
 
-${h2('NVL ile NULL’ları hesaba katmak')}
+${h2('COALESCE ile NULL’ları hesaba katmak')}
 <p>Bazen NULL’ların da hesaba girmesini istersin. Bir restoran sahibi ne kadar yiyecek sipariş edeceğine günlük ortalama müşteri siparişine bakarak karar veriyor olsun. Restoranın kapalı olduğu günlerde hiç müşteri gelmez; sahibi, kapalı günleri de ortalamaya katmanın sadece müşteri gelen günleri saymaktan daha iyi bir gösterge olduğunu fark etmiştir.</p>
-${term(`NVL`, `NULL yerine değer koymak`, `<p>NVL, NULL olan değerin yerine verdiğin değeri koyar; ${sqlcode('AVG(NVL(customer_orders, 0))')} NULL günleri 0 sayarak ortalamaya katar.</p>`, {
+${term(`COALESCE`, `NULL yerine değer koymak`, `<p>COALESCE, NULL olan değerin yerine verdiğin değeri koyar; ${sqlcode('AVG(COALESCE(customer_orders, 0))')} NULL günleri 0 sayarak ortalamaya katar.</p>`, {
   star: true,
   exam: `Sometimes it is desirable to include NULL values in group functions`,
 })}
-${mix('NVL ve COALESCE', `NVL sadece Oracle’da vardır; PostgreSQL’de “function nvl does not exist” hatası verir. PostgreSQL’de aynı işi ${sqlcode('COALESCE')} yapar: ${sqlcode('NVL(commission_pct, 0)')} yerine ${sqlcode('COALESCE(commission_pct, 0)')} yazarsın.`)}
 ${sql(`SELECT AVG(commission_pct)
 FROM employees;`)}
 ${dbTable('Sonuç', ['avg'], [['0.21250000000000000000']])}

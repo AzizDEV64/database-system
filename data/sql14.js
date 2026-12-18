@@ -1,6 +1,7 @@
 // SQL 14: kısıtlar (kaynak: inglizce/SQL/14-2.pdf; 14-1 henüz yok).
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre; CREATE TABLE'lar varchar/numeric ile yazıldı ve gerçek PostgreSQL'de denendi.
 // Sessiz düzeltme: tablo düzeyinde FOREIGN KEY yazıldığını söyleyen notta "column level" yazıyordu.
+// Kullanıcı "Oracle hiç olmayacak" dedi: Oracle'ın CHECK yasakları (SYSDATE, NEXTVAL, ROWNUM…) yerine PostgreSQL'in kuralları yazılır.
 // sqlcode() sek.js'te, NULLV sql2.js'te tanımlı. no: 23 sadece sıralama ve test adresi (#/test/23) içindir.
 
 SECTIONS.push({
@@ -52,7 +53,6 @@ ${sql(`CREATE TABLE copy_job_history(
   department_id numeric(4,0),
   CONSTRAINT copy_jhist_id_st_date_pk PRIMARY KEY (employee_id, start_date)
 );`)}
-${mix('Veri tipleri', `Oracle’da bu tablolar VARCHAR2 ve NUMBER ile yazılır; PostgreSQL’de varchar ve numeric kullanılır. Kısıtların yazımı iki veritabanında da aynıdır.`)}
 
 ${h2('FOREIGN KEY')}
 ${term(`FOREIGN KEY constraint`, `Yabancı anahtar`, `<p>FOREIGN KEY bir kolonu ya da kolonlar birleşimini yabancı anahtar yapar; yabancı anahtar başka bir tablonun birincil anahtarına (ya da unique anahtarına) bağlanır ve tablolar arasındaki ilişki bu bağa dayanır.</p>`, {
@@ -120,7 +120,7 @@ ${term(`CHECK constraint`, `Şart koşmak`, `<p>CHECK, sağlanması gereken bir 
   star: true,
   exam: `To satisfy the constraint, each row in the table must make the condition either True or unknown (due to a null)`,
 })}
-<p>Bu CHECK, end_date’in start_date’ten sonra olmasını sağlar. İki kolona baktığı için tablo düzeyinde tanımlanmak <b>zorundadır</b>:</p>
+<p>Bu CHECK, end_date’in start_date’ten sonra olmasını sağlar. İki kolona baktığı için tablo düzeyinde yazılır:</p>
 ${sql(`CREATE TABLE copy_job_history(
   employee_id   numeric(6,0),
   start_date    date,
@@ -134,11 +134,9 @@ ${note(`end_date’i start_date’ten önce olan bir satır eklemeye çalışır
 <p>CHECK’in şartları:</p>
 <ul>
   <li>Sadece tanımlandığı satıra bakar; başka satırlardaki değerlere ya da başka tabloların kolonlarına bakamaz.</li>
-  <li>SYSDATE, UID, USER ve USERENV fonksiyonlarını çağıramaz; ${sqlcode("CHECK (SYSDATE > '05-May-1999')")} yazılamaz.</li>
-  <li>CURRVAL, NEXTVAL, LEVEL ve ROWNUM pseudo-column’larını kullanamaz; ${sqlcode('CHECK (NEXTVAL > 0)')} yazılamaz.</li>
+  <li>İçine alt sorgu yazamazsın; yazarsan “cannot use subquery in check constraint” hatası alırsın.</li>
   <li>Bir kolonun birden fazla CHECK kısıtı olabilir; sayısında sınır yoktur.</li>
 </ul>
-${mix('CHECK ve PostgreSQL', `Bu kurallar Oracle’ın kurallarıdır. PostgreSQL CHECK’te ${sqlcode('CURRENT_DATE')} kullanmana ve kolon düzeyindeki bir CHECK’in başka bir kolona bakmasına izin verir. CHECK’e alt sorgu yazmak ise PostgreSQL’de de “cannot use subquery in check constraint” hatası verir.`)}
 <p>CHECK kolon düzeyinde de tablo düzeyinde de tanımlanabilir. Kolon düzeyinde kolonun satırına yazılır:</p>
 ${sql(`salary numeric(8,2) CONSTRAINT employees_min_sal_ck CHECK (salary > 0)`)}
 <p>Tablo düzeyinde kolon listesinin altına yazılır:</p>

@@ -1,6 +1,6 @@
 // SQL 4: tek satır fonksiyonları (kaynak: inglizce/SQL/4-1.pdf; 4-2, 4-3 gelince bu bölüme eklenir).
 // Kurallar sql2.js ile aynı: her şey PostgreSQL'e göre, sonuç tabloları gerçek PostgreSQL çıktısıyla karşılaştırıldı.
-// PostgreSQL'de DUAL ve INSTR yok, REPLACE üç argüman ister; bunlar "Karıştırma" kutusunda söylenir.
+// DUAL ve INSTR Oracle'a özel olduğu için yazılmadı (tablosuz SELECT ve STRPOS anlatılır); REPLACE üç argüman ister.
 // sqlcode() sek.js'te tanımlı. no: 13 sadece sıralama ve test adresi (#/test/13) içindir.
 
 SECTIONS.push({
@@ -19,10 +19,7 @@ SECTIONS.push({
       en: 'Case and Character Manipulation',
       html: `
 ${h2('Tablosuz SELECT')}
-${term(`DUAL`, `Oracle’ın deneme tablosu`, `<p>DUAL, Oracle’da tek satırı ve tek kolonu olan bir tablodur; bir tabloya bağlı olmayan bir hesabı ya da fonksiyonu denemek için FROM’a yazılır.</p>`, {
-  exam: `Used to create SELECT statements and execute functions not directly related to a specific database table`,
-})}
-${mix('DUAL ve PostgreSQL', `PostgreSQL’de DUAL diye bir tablo yoktur, ${sqlcode('FROM DUAL')} yazarsan hata alırsın. Bir tabloya ihtiyacın yoksa FROM’u hiç yazmazsın.`)}
+<p>Bir hesabı ya da fonksiyonu bir tabloya bağlı olmadan denemek istersen FROM’u hiç yazmazsın:</p>
 ${sql(`SELECT (319/29) + 12;`)}
 ${dbTable('Sonuç', ['?column?'], [['23']], [], {
   note: `23 hiçbir tabloda yok, hesabın sonucu. Sonuç tek satırdır.`,
@@ -62,7 +59,7 @@ ${h2('Metin fonksiyonları')}
 ${term(`CONCAT`, `Birleştir`, `<p>CONCAT, iki değeri uç uca ekler; ${sqlcode(`'Hello' || 'World'`)} ile aynı işi yapar.</p>`, {
   star: true,
   exam: `Joins two values together`,
-  more: `<p>PostgreSQL’de CONCAT’e ikiden fazla değer de verebilirsin; Oracle’da sadece iki değer alır.</p>`,
+  more: `<p>CONCAT’e ikiden fazla değer de verebilirsin.</p>`,
 })}
 ${sql(`SELECT CONCAT('Hello', 'World');
 
@@ -85,11 +82,10 @@ ${term(`LENGTH`, `Uzunluk`, `<p>LENGTH, metinde kaç karakter olduğunu sayı ol
   exam: `Shows the length of a string as a number value`,
   more: `<p>${sqlcode('LENGTH(last_name)')} ise her çalışan için soyadının harf sayısını verir: Abel için 4, Davies için 6.</p>`,
 })}
-${term(`INSTR`, `Konum bul`, `<p>INSTR, aradığın karakterin metinde ilk geçtiği yerin sırasını verir; bulamazsa 0 döndürür.</p>`, {
+${term(`STRPOS`, `Konum bul`, `<p>STRPOS(metin, aranan), aradığın karakterin metinde ilk geçtiği yerin sırasını verir; bulamazsa 0 döndürür. Aynı işi ${sqlcode('POSITION(aranan IN metin)')} de yapar.</p>`, {
   star: true,
   exam: `Finds the numeric position of the specified character(s)`,
 })}
-${mix('INSTR ve STRPOS', `INSTR sadece Oracle’da vardır. PostgreSQL’de aynı iş için <b>STRPOS(metin, aranan)</b> ya da <b>POSITION(aranan IN metin)</b> kullanırsın.`)}
 ${sql(`SELECT STRPOS('HelloWorld', 'W');
 
 SELECT last_name, STRPOS(last_name, 'a')
@@ -131,7 +127,7 @@ ${table(['Sorgu', 'Sonuç'], [
   [sqlcode(`REPLACE('JACK and JUE', 'J', '')`), 'ACK and UE'],
   [sqlcode(`REPLACE(last_name, 'a', '*')`), 'Abel, D*vies, De H**n'],
 ])}
-${mix('REPLACE’ın üçüncü değeri', `Oracle’da üçüncü değeri yazmazsan aranan parça silinir. PostgreSQL’de üçüncü değer zorunludur; silmek için boş metin (${sqlcode(`''`)}) yazarsın.`)}
+${mix('REPLACE’ın üçüncü değeri', `REPLACE’ın üçüncü değeri zorunludur; bir parçayı silmek için yeni değer olarak boş metin (${sqlcode(`''`)}) yazarsın.`)}
 
 ${h2('Fonksiyonlarda alias')}
 <p>Fonksiyonun sonucu tablodaki bir kolon olmadığı için başlığı ona alias verip vermemene göre değişir:</p>
@@ -155,8 +151,7 @@ ${term(`Substitution variable`, `Yerine değer konan değişken`, `<p>Aynı sorg
 ${sql(`SELECT first_name, last_name, salary, department_id
 FROM employees
 WHERE department_id = :enter_dept_id;`)}
-<p>Değişkeni tanıyan, adının başındaki <b>iki noktadır</b> (:). Derste kullanılan Oracle Application Express, sorguyu çalıştırınca bu değeri sana bir pencerede sorar. Orada metin ve tarihleri tırnaksız girersin.</p>
-${note(`PostgreSQL’in psql aracında değişkene önce <b>\\set</b> ile değer verirsin, sonra sorguda <b>:ad</b> diye kullanırsın. Değer bir metinse <b>:'ad'</b> yazarsın; böylece psql değeri tek tırnağa kendisi alır.`, 'PostgreSQL’de')}
+<p>Değişkeni tanıyan, adının başındaki <b>iki noktadır</b> (:). psql’de değişkene önce <b>\\set</b> ile değer verirsin, sonra sorguda <b>:ad</b> diye kullanırsın. Değer bir metinse <b>:'ad'</b> yazarsın; böylece psql değeri tek tırnağa kendisi alır.</p>
 ${sql(`\\set l_name 'King'
 SELECT * FROM employees WHERE last_name = :'l_name';`)}
 `,

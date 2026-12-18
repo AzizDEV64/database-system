@@ -15,7 +15,7 @@ window.COURSES = {
     title: 'SQL ders notları',
     source: 'Database Programming with SQL',
     unit: 'Bölüm',
-    lead: 'Vizeden sonraki SQL derslerinin Türkçe özeti. Sınav PostgreSQL ile yapılacağı için bütün sorgular PostgreSQL’e göre yazıldı, derste anlatılan Oracle’dan ayrıldığı yerler de belirtildi. Her bölümün sonunda, sınavdaki gibi İngilizce bir test var.',
+    lead: 'Vizeden sonraki SQL derslerinin Türkçe özeti. Sınav PostgreSQL ile yapılacağı için bütün sorgular PostgreSQL’e göre yazıldı ve PostgreSQL’de denendi. Her bölümün sonunda, sınavdaki gibi İngilizce bir test var.',
     examTag: 'Sınavda',
     examLegend: 'Sınavda geçen İngilizce ifade. Sınav İngilizce olduğu için bunu tanıman lazım; zor kelimelerin Türkçesi parantez içinde.',
     scope: 'Yeni SQL dersleri işlendikçe buraya eklenecek. Vizeden önceki konular yukarıdaki kapalı kutuda duruyor.',

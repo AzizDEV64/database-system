@@ -1,6 +1,6 @@
 // SQL 2: vizeden sonraki ilk bölüm (kaynak: inglizce/SQL/2-1.pdf, 2-2.pdf, 2-3.pdf, "Database Programming with SQL").
-// Slaytlar Oracle SQL anlatır ama sınav PostgreSQL ile yapılacak (hoca söyledi): bütün sorgular PostgreSQL'de çalıştırılıp
-// sonuç tabloları ona göre yazıldı, Oracle'dan ayrılan yerler "Karıştırma" kutusunda belirtildi.
+// Slaytlar Oracle SQL anlatır ama sınav sadece PostgreSQL ile yapılacak (hoca söyledi): bütün sorgular PostgreSQL'de çalıştırılıp
+// sonuç tabloları ona göre yazıldı. Kullanıcı "Oracle hiç olmayacak" dedi: Oracle'ın adı geçmez, Oracle'a özel konular yazılmaz.
 // Ders numaraları vizeden önceki 2-1, 2-2, 2-3 ile aynı olduğu için id "sql-2-1", ekrandaki ad (label) "SQL 2-1" olur.
 // Metinde "SQL 2-1" diye yazılan atıflar bu derslere bağlanır. no: 11 sadece sıralama ve test adresi (#/test/11) içindir.
 // sqlcode() sek.js'te tanımlı.
@@ -23,7 +23,7 @@ SECTIONS.push({
       en: 'Columns, Characters, and Rows',
       html: `
 ${h2('Tablonun yapısına bakmak')}
-${term(`Describe table (\\d)`, `Tablonun yapısını göster`, `<p>PostgreSQL’in komut satırı olan psql’de \\d, bir tablonun yapısını gösterir: kolonlarını, veri tiplerini, anahtarlarını ve hangi kolonların boş bırakılabildiğini.</p>`, {
+${term(`Table structure (\\d)`, `Tablonun yapısını göster`, `<p>PostgreSQL’in komut satırı olan psql’de \\d, bir tablonun yapısını gösterir: kolonlarını, veri tiplerini, anahtarlarını ve hangi kolonların boş bırakılabildiğini.</p>`, {
   star: true,
   exam: `Display the structure of a table`,
   more: `<p>Tabloya yeni satır eklemeden önce buna bakarsın, çünkü her kolonun hangi tipte veri kabul ettiğini ve boş bırakılıp bırakılamayacağını bilmen gerekir.</p>`,
@@ -35,7 +35,6 @@ ${dbTable('departments', ['Column', 'Type', 'Nullable'], [
   ['manager_id', 'numeric(6,0)', ''],
   ['location_id', 'numeric(4,0)', ''],
 ], [], { note: `Her satır, departments tablosunun bir kolonunu anlatır. <b>Nullable</b> altında “not null” yazan iki kolona değer girmek zorundasın; manager_id ile location_id boş bırakılabilir.` })}
-${mix('DESCRIBE ve \\d', `Derste gördüğün <b>DESCRIBE</b> (kısaca DESC) Oracle’a özel bir komuttur, PostgreSQL’de hata verir. PostgreSQL’de aynı iş için <b>\\d</b> yazarsın.`)}
 
 ${h2('Kolonları birleştirmek')}
 <p>Bir sorguda SELECT hangi kolonları, FROM ise hangi tablodan istediğini söyler. Seçtiğin kolonları çıktıda tek kolon hâline de getirebilirsin.</p>
@@ -170,7 +169,6 @@ ${table(['Operatör', 'İngilizcesi', 'Anlamı'], [
   [sqlcode('&lt;='), 'less than or equal to', 'küçük ya da eşit'],
   [`${sqlcode('&lt;&gt;')} ${sqlcode('!=')}`, 'not equal to', 'eşit değil (ikisi de aynı)'],
 ])}
-${mix('!= ve ^=', `Derste “eşit değil” için gördüğün <b>^=</b> sadece Oracle’da çalışır, PostgreSQL’de hata verir. Sen <b>&lt;&gt;</b> ya da <b>!=</b> yaz.`)}
 <p>Mesela 90 numaralı departmanda çalışan herkesi şöyle getirirsin:</p>
 ${sql(`SELECT employee_id, last_name, department_id
 FROM employees
@@ -257,7 +255,7 @@ ${term(`LIKE`, `Desene uyan değerler`, `<p>LIKE, değerin tamamını bilmediği
   exam: `Allows you to select rows that match a pattern`,
   more: `<p>Mesela bir çalışanın soyadının S ile başladığını biliyorsun ama tamamını hatırlamıyorsun; böyle durumda LIKE kullanırsın.</p>`,
 })}
-${mix('Oracle’da ve PostgreSQL’de LIKE', `Oracle’da LIKE’ı sayı ve tarih kolonlarında da kullanabilirsin. PostgreSQL’de bu hata verir, önce kolonu metne çevirmen gerekir: <b>salary::text LIKE '9%'</b>.`)}
+${mix('LIKE ve sayılar', `LIKE sadece metinle çalışır; sayı ya da tarih kolonunda kullanırsan hata alırsın. Önce kolonu metne çevirirsin: <b>salary::text LIKE '9%'</b>.`)}
 <p>Deseni yazarken iki joker karakterden (wildcard) yararlanırsın:</p>
 ${term(`Percent (%)`, `Yüzde işareti`, `<p>% işareti, sıfır ya da daha fazla karakterin yerini tutar, yani orada hiç karakter olmayabilir de.</p>`, {
   star: true,
