@@ -267,7 +267,7 @@
   }
 
   // Metindeki "2-3", "(3-1’de)", "3. bölümde" gibi atıfları tıklanabilir bağlantıya çevirir
-  const REF = /(^|[^\w\-’'#/])((?:SQL )?[1-9]-[1-9])(?![\w-])|\b([1-9])\. (bölüm[a-zçğıöşü]*)/g;
+  const REF = /(^|[^\w\-’'#/])((?:SQL [1-9]\d?|[1-9])-[1-9])(?![\w-])|\b([1-9])\. (bölüm[a-zçğıöşü]*)/g;
   function linkRefs(root, current, newTab) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {

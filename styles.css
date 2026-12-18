@@ -793,7 +793,7 @@ td .chen-cell + small { display: block; margin-top: 2px; font-size: 13px; color:
 .nav-arch > summary:hover { background: var(--hover); color: var(--ink); }
 /* "SQL 2-1" gibi uzun ders numaraları satırda bölünmesin */
 .row-id { white-space: nowrap; }
-.rail.wide-id a { grid-template-columns: 58px 1fr auto; }
+.rail.wide-id a { grid-template-columns: 66px 1fr auto; }
 .nobr, .content .nobr-code td code.sqlc { white-space: nowrap; }
 .stbl.wide-id .stbl-rows li:not(.test-row) a { grid-template-columns: 1.1em 4.1em 1fr auto; }
 
